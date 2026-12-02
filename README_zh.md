@@ -83,9 +83,9 @@ powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/dcc
 已安装的二进制可以原地自更新：
 
 ```bash
-fpt self-update --check --output pretty-json
-fpt self-update
-fpt self-update --version 0.1.0
+fpt self update --check --output pretty-json
+fpt self update
+fpt self update --version 0.1.0
 ```
 
 说明：

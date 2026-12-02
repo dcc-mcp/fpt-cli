@@ -81,9 +81,9 @@ Optional installer environment variables:
 Installed binaries can update themselves in place:
 
 ```bash
-fpt self-update --check --output pretty-json
-fpt self-update
-fpt self-update --version 0.1.0
+fpt self update --check --output pretty-json
+fpt self update
+fpt self update --version 0.1.0
 ```
 
 Notes:
