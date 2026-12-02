@@ -70,6 +70,13 @@ function Invoke-WebRequest {
     if ($env:FPT_TEST_MODE -eq 'asset_failure') { throw 'fixture asset download failed' }
     Copy-Item -LiteralPath $env:FPT_TEST_ARCHIVE -Destination $OutFile
 }
+if ($env:FPT_TEST_INCOMPATIBLE_ARCHIVE -eq 'true') {
+    function Expand-Archive {
+        param([string]$Path, [string]$DestinationPath, [switch]$Force)
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($Path, $DestinationPath, $true)
+    }
+}
 if ($PSBoundParameters.ContainsKey('Version')) {
     & $env:FPT_TEST_INSTALLER -Version $Version
 } else {
@@ -213,6 +220,14 @@ class InstallerFixtures(unittest.TestCase):
                 if mode not in {"lookup_failure", "invalid_latest", "invalid_tag"}:
                     expected.append(self.env["FPT_TEST_ASSET_URL"])
                 self.assertEqual(self.calls(), expected)
+
+    @unittest.skipUnless(os.name == "nt", "Windows PowerShell installer requires Windows")
+    def test_powershell5_installer_handles_incompatible_archive_module(self) -> None:
+        shell = shutil.which("powershell")
+        self.assertIsNotNone(shell)
+        command = self.prepare_powershell(shell)
+        self.env["FPT_TEST_INCOMPATIBLE_ARCHIVE"] = "true"
+        self.assert_result(self.run_script(command, "fpt.exe"), "fpt.exe", True)
 
     @unittest.skipUnless(os.name == "nt", "Windows PowerShell installer requires Windows")
     def test_powershell_real_installer_latest_explicit_and_failures(self) -> None:

@@ -56,7 +56,9 @@ try {
 
     Write-Host "Downloading $downloadAsset from $downloadUrl"
     Invoke-WebRequest -Uri $downloadUrl -OutFile $archivePath -UseBasicParsing
-    Expand-Archive -Path $archivePath -DestinationPath $extractDir -Force
+    $archiveModule = Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Archive\Microsoft.PowerShell.Archive.psd1'
+    Import-Module -Name $archiveModule -Force
+    Microsoft.PowerShell.Archive\Expand-Archive -Path $archivePath -DestinationPath $extractDir -Force
     Copy-Item -Path (Join-Path $extractDir "fpt.exe") -Destination $binaryPath -Force
 
     Write-Host "Installed fpt to $binaryPath"
