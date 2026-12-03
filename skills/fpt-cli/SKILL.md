@@ -120,7 +120,9 @@ The CLI validates inputs against hallucination patterns. These checks cannot be 
   Right: `entity get Shot 123 --fields code`
 - **Entity type names must not contain control characters** (below ASCII 0x20).
 - **Do not pre-encode URLs** — the CLI handles percent-encoding automatically. Sending `%2e%2e` instead of `..` will cause double-encoding failures.
-- **Resource IDs are numeric** — never embed filter expressions or query parameters in an ID argument.
+- Entity record IDs are numeric; webhook and delivery identifiers are strings.
+  Inspect the target command contract and never embed filter expressions or
+  query parameters in an ID argument.
 
 The CLI operates in a zero-trust model: all inputs are validated as if they came from an untrusted source.
 
