@@ -16,7 +16,7 @@
 当前仓库已实现对 ShotGrid REST 与 RPC API 的近完整覆盖：
 
 - **Rust workspace** 拆分为专注的 crate（`fpt-cli`、`fpt-core`、`fpt-domain`）
-- **CLI-first** 命令树，**76 个已注册命令**（全部实现）
+- **CLI-first** 命令树，**96 个已注册命令**（全部实现）
 - 面向自动化的 **结构化 JSON 输出**，已作为默认输出格式
 - 命令级 **capability / inspect** 发现接口，包含 `inspect list` 用于 agent 模式内省
 - **Agent DX 最佳实践**：实体类型输入加固（拒绝注入 `?`/`#` 及控制字符），防止 hallucination 构造恶意 URL

@@ -16,7 +16,7 @@ It is also my primary validation and comparison project around MCP-oriented capa
 This repository provides near-complete coverage of the ShotGrid REST and RPC API surface:
 
 - **Rust workspace** split into focused crates (`fpt-cli`, `fpt-core`, `fpt-domain`)
-- **CLI-first** command tree with **76 registered commands** (all implemented)
+- **CLI-first** command tree with **96 registered commands** (all implemented)
 - **Structured JSON output** for automation, now used as the default output mode
 - **Command capability / inspect** discovery APIs, including `inspect list` for agent schema introspection
 - **Agent DX best practices**: input hardening against hallucination (entity type validation, control-character rejection, query-parameter injection prevention)
