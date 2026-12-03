@@ -30,11 +30,17 @@ install -m 755 ./fpt "$FPT_INSTALL_DIR/fpt"
 "$FPT_INSTALL_DIR/fpt" capabilities --output json
 ```
 
-On macOS, choose the matching Darwin archive above. After downloading it and
-`fpt-checksums.txt`, verify the matching entry with
-`grep -F "  $FPT_ARCHIVE" fpt-checksums.txt | shasum -a 256 -c -` before
-extracting and installing it. The Linux example uses GNU `sha256sum` and a
-Linux archive; it is not a macOS installation command.
+On macOS, set `FPT_ARCHIVE` to the downloaded Darwin filename before verifying
+it. For example, for Apple Silicon:
+
+```bash
+export FPT_ARCHIVE="fpt-v0.2.32-aarch64-apple-darwin.tar.gz"
+grep -F "  $FPT_ARCHIVE" fpt-checksums.txt | shasum -a 256 -c -
+```
+
+Download the matching archive and `fpt-checksums.txt` from the same release
+before this check, then extract and install the verified binary. The Linux
+example uses GNU `sha256sum` and a Linux archive.
 
 #### Windows PowerShell example
 ```powershell
