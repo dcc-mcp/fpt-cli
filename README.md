@@ -54,21 +54,42 @@ vx just capabilities
 
 ### Installation
 
-Prebuilt release binaries are published for:
+`dccmcp` is the standard command-line control plane for the DCC-MCP ecosystem.
+Install it with the official installer from [dcc-mcp-cli](https://github.com/dcc-mcp/dcc-mcp-cli).
+It places `dccmcp` on `PATH` and creates the `dcc-mcp-cli` compatibility alias:
+
+```bash
+curl -fL https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.sh -o install-cli.sh
+sh ./install-cli.sh
+```
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.ps1 -OutFile .\install-cli.ps1
+& .\install-cli.ps1
+```
+
+Review the downloaded installer before running it. Set `DCC_MCP_VERSION` or pass
+`--version` to install a specific release. Package-manager alternatives are
+`winget install --id DccMcp.DccMcpCli --exact` and
+`brew tap dcc-mcp/tap && brew install dccmcp`.
+
+The FPT-specific CLI binary uses its own release channel:
+
+```bash
+curl -fL https://raw.githubusercontent.com/dcc-mcp/fpt-cli/main/scripts/install.sh -o install-fpt.sh
+sh ./install-fpt.sh
+```
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/dcc-mcp/fpt-cli/main/scripts/install.ps1 -OutFile .\install-fpt.ps1
+& .\install-fpt.ps1
+```
+
+Review each downloaded installer before running it. Prebuilt `fpt` release binaries are published for:
 
 - **Linux**: `x86_64-unknown-linux-gnu`
 - **Windows**: `x86_64-pc-windows-msvc`
 - **macOS**: `x86_64-apple-darwin`, `aarch64-apple-darwin`
-
-Install the latest release over HTTPS:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/dcc-mcp/fpt-cli/main/scripts/install.sh | sh
-```
-
-```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/dcc-mcp/fpt-cli/main/scripts/install.ps1 | iex"
-```
 
 Optional installer environment variables:
 
@@ -95,6 +116,8 @@ Notes:
 ### OpenClaw skill
 
 This repository includes a publishable OpenClaw skill at `skills/fpt-cli`.
+The skill uses the OpenClaw `SKILL.md` frontmatter contract; it does not use the
+gateway `tools.yaml` manifest because it is not a DCC-MCP gateway skill.
 
 Install it from ClawHub after publication:
 

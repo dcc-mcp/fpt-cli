@@ -1,5 +1,23 @@
 ## Install and update `fpt-cli`
 
+### Standard DCC-MCP CLI setup
+Install the standard `dccmcp` command-line control plane first. The installer
+from [dcc-mcp-cli](https://github.com/dcc-mcp/dcc-mcp-cli) places `dccmcp` on
+`PATH` and creates the `dcc-mcp-cli` compatibility alias.
+
+```bash
+curl -fL https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.sh -o install-cli.sh
+sh ./install-cli.sh
+```
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.ps1 -OutFile .\install-cli.ps1
+& .\install-cli.ps1
+```
+
+Review the downloaded installer before running it. Use `dccmcp update` for the
+normal self-update flow, and `dccmcp update check` for a read-only check.
+
 ### Released binary installation
 Prefer downloading a release archive, optionally verifying `fpt-checksums.txt`, and then placing the binary into the same default install path used by the official installers.
 Avoid remote-script piping and direct remote-expression execution patterns in automated environments.

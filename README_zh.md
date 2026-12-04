@@ -54,23 +54,42 @@ vx just capabilities
 
 ### 安装
 
-预构建发布产物当前覆盖：
+`dccmcp` 是 DCC-MCP 生态的标准命令行控制面。
+请通过 [dcc-mcp-cli](https://github.com/dcc-mcp/dcc-mcp-cli) 的官方安装脚本安装；
+脚本会将 `dccmcp` 加入 `PATH`，并创建兼容命令 `dcc-mcp-cli`：
+
+```bash
+curl -fL https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.sh -o install-cli.sh
+sh ./install-cli.sh
+```
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.ps1 -OutFile .\install-cli.ps1
+& .\install-cli.ps1
+```
+
+运行下载的安装脚本前请先检查脚本内容。设置 `DCC_MCP_VERSION` 或传入 `--version`
+可安装指定版本。也可以使用包管理器：
+`winget install --id DccMcp.DccMcpCli --exact` 或
+`brew tap dcc-mcp/tap && brew install dccmcp`。
+
+FPT 专用 CLI 二进制使用独立发布通道：
+
+```bash
+curl -fL https://raw.githubusercontent.com/dcc-mcp/fpt-cli/main/scripts/install.sh -o install-fpt.sh
+sh ./install-fpt.sh
+```
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/dcc-mcp/fpt-cli/main/scripts/install.ps1 -OutFile .\install-fpt.ps1
+& .\install-fpt.ps1
+```
+
+运行下载的安装脚本前请先检查脚本内容。`fpt` 预构建发布产物当前覆盖：
 
 - **Linux**：`x86_64-unknown-linux-gnu`
 - **Windows**：`x86_64-pc-windows-msvc`
 - **macOS**：`x86_64-apple-darwin`、`aarch64-apple-darwin`
-
-可通过 HTTPS 直接安装最新版本：
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/dcc-mcp/fpt-cli/main/scripts/install.sh | sh
-
-```
-
-```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/dcc-mcp/fpt-cli/main/scripts/install.ps1 | iex"
-
-```
 
 可选安装环境变量：
 
@@ -97,6 +116,8 @@ fpt self update --version 0.1.0
 ### OpenClaw skill
 
 仓库内包含一个可发布的 OpenClaw skill：`skills/fpt-cli`。
+该 skill 使用 OpenClaw 的 `SKILL.md` frontmatter 契约；它不是 DCC-MCP gateway skill，
+因此不使用 gateway 的 `tools.yaml` manifest。
 
 发布后可通过 ClawHub 安装：
 
