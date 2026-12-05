@@ -56,36 +56,81 @@ vx just capabilities
 
 `dccmcp` is the standard command-line control plane for the DCC-MCP ecosystem.
 Install it with the official installer from [dcc-mcp-cli](https://github.com/dcc-mcp/dcc-mcp-cli).
-It places `dccmcp` on `PATH` and creates the `dcc-mcp-cli` compatibility alias:
+On Linux/macOS it installs into `~/.local/bin` (or `$DCC_MCP_INSTALL_DIR`); on
+Windows it installs into `%LOCALAPPDATA%\dcc-mcp\bin` (or `$env:DCC_MCP_INSTALL_DIR`).
+It also creates the `dcc-mcp-cli` compatibility alias.
+
+Download and inspect the Unix installer before running it:
 
 ```bash
 curl -fL https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.sh -o install-cli.sh
+cat ./install-cli.sh
+```
+
+Run it only after reviewing the downloaded script:
+
+```bash
 sh ./install-cli.sh
 ```
 
+On Windows, download and inspect the PowerShell installer first:
+
 ```powershell
 Invoke-WebRequest https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.ps1 -OutFile .\install-cli.ps1
-& .\install-cli.ps1
+Get-Content .\install-cli.ps1
 ```
 
-Review the downloaded installer before running it. Set `DCC_MCP_VERSION` or pass
-`--version` to install a specific release. Package-manager alternatives are
+Run it with a process-scoped execution-policy override, because Windows PowerShell
+blocks local scripts under the default `Restricted` policy. This does not change
+the user or machine policy:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-cli.ps1
+```
+
+Set `DCC_MCP_VERSION` or pass `--version` to install a specific release. Package-manager alternatives are
 `winget install --id DccMcp.DccMcpCli --exact` and
 `brew tap dcc-mcp/tap && brew install dccmcp`.
 
+The Unix installer only prints a `PATH` hint; it does not edit your shell profile.
+Add its install directory and open a new shell before using `dccmcp` directly:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"   # use $DCC_MCP_INSTALL_DIR when overridden
+```
+
+For a persistent change, add the same line to `~/.bashrc` or `~/.zshrc`. The Windows
+installer updates the user `PATH`; open a new terminal before running `dccmcp`.
+
 The FPT-specific CLI binary uses its own release channel:
+
+Download and inspect the Unix installer before running it:
 
 ```bash
 curl -fL https://raw.githubusercontent.com/dcc-mcp/fpt-cli/main/scripts/install.sh -o install-fpt.sh
+cat ./install-fpt.sh
+```
+
+Run it only after reviewing the downloaded script:
+
+```bash
 sh ./install-fpt.sh
 ```
 
+On Windows, download and inspect the installer first:
+
 ```powershell
 Invoke-WebRequest https://raw.githubusercontent.com/dcc-mcp/fpt-cli/main/scripts/install.ps1 -OutFile .\install-fpt.ps1
-& .\install-fpt.ps1
+Get-Content .\install-fpt.ps1
 ```
 
-Review each downloaded installer before running it. Prebuilt `fpt` release binaries are published for:
+Run it with the same process-scoped policy override:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-fpt.ps1
+```
+
+Prebuilt `fpt` release binaries are published for:
 
 - **Linux**: `x86_64-unknown-linux-gnu`
 - **Windows**: `x86_64-pc-windows-msvc`
@@ -96,6 +141,11 @@ Optional installer environment variables:
 - `FPT_INSTALL_VERSION`: install a specific release instead of `latest`
 - `FPT_INSTALL_DIR`: override the installation directory
 - `FPT_INSTALL_REPOSITORY`: override the GitHub repository in `owner/repo` format
+
+Neither `fpt` installer modifies `PATH`: the default directory is `~/.local/bin`
+on Linux/macOS and `%USERPROFILE%\.fpt\bin` on Windows, unless `FPT_INSTALL_DIR`
+is set. Add that directory to your shell profile or user `PATH` and open a new
+shell before running `fpt` from anywhere, or call the installed binary by full path.
 
 ### Self-update
 
