@@ -1,5 +1,49 @@
 ## Install and update `fpt-cli`
 
+### Standard DCC-MCP CLI setup
+Install the standard `dccmcp` command-line control plane first. The official
+installer from [dcc-mcp-cli](https://github.com/dcc-mcp/dcc-mcp-cli) installs into
+`~/.local/bin` (or `$DCC_MCP_INSTALL_DIR`) on Unix and
+`%LOCALAPPDATA%\dcc-mcp\bin` (or `$env:DCC_MCP_INSTALL_DIR`) on Windows, and
+creates the `dcc-mcp-cli` compatibility alias.
+
+Download and inspect the Unix installer before running it:
+
+```bash
+curl -fL https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.sh -o install-cli.sh
+cat ./install-cli.sh
+```
+
+Run it only after reviewing the downloaded script:
+
+```bash
+sh ./install-cli.sh
+```
+
+On Windows, download and inspect the installer first. The default `Restricted`
+execution policy blocks local `.ps1` files, so run the reviewed script with a
+process-scoped policy override; the user and machine policies stay unchanged:
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.ps1 -OutFile .\install-cli.ps1
+Get-Content .\install-cli.ps1
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-cli.ps1
+```
+
+The Unix installer only prints a `PATH` hint. Add its install directory to your
+shell profile and open a new shell before using `dccmcp`:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"  # or the custom DCC_MCP_INSTALL_DIR
+```
+
+The Windows installer updates the user `PATH`; open a new terminal before use.
+Use `dccmcp update` for the normal self-update flow, and `dccmcp update check`
+for a read-only check.
+
 ### Released binary installation
 Prefer downloading a release archive, optionally verifying `fpt-checksums.txt`, and then placing the binary into the same default install path used by the official installers.
 Avoid remote-script piping and direct remote-expression execution patterns in automated environments.
@@ -8,6 +52,20 @@ Default install locations:
 - macOS / Linux installer default: `~/.local/bin/fpt`
 - Windows installer default: `%USERPROFILE%\.fpt\bin\fpt.exe`
 - Override with `FPT_INSTALL_DIR` when a different target directory is required.
+
+Neither `fpt` installer modifies `PATH`; both only print a hint. On Windows,
+add the install directory to the user `PATH` and open a new terminal, or invoke
+the installed binary by full path:
+
+```powershell
+$InstallDir = if ($env:FPT_INSTALL_DIR) { $env:FPT_INSTALL_DIR } else { Join-Path $env:USERPROFILE ".fpt\bin" }
+$UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
+if (($UserPath -split ';') -notcontains $InstallDir) {
+    [Environment]::SetEnvironmentVariable("Path", "$UserPath;$InstallDir", "User")
+}
+```
+
+On Unix, add the install directory to `~/.bashrc` or `~/.zshrc` and open a new shell.
 
 Release asset names for v0.2.32 (replace the version with the selected release):
 
