@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.2.33](https://github.com/dcc-mcp/fpt-cli/compare/v0.2.32...v0.2.33) (2026-12-07)
+
+
+### Bug Fixes
+
+* use host PowerShell archive module ([1e76c51](https://github.com/dcc-mcp/fpt-cli/commit/1e76c51a32425f02e0ad18dfdb6d95c63974ef64))
+
+
+### Documentation
+
+* align setup and repository standards ([d21964c](https://github.com/dcc-mcp/fpt-cli/commit/d21964c77cc221943de8a2574b25213bedaa59a9))
+* clarify installer PATH setup and script review steps ([0690a64](https://github.com/dcc-mcp/fpt-cli/commit/0690a64f72660a8651cde1319e3b57baf7f75a52))
+* correct FPT release install examples ([ae40333](https://github.com/dcc-mcp/fpt-cli/commit/ae4033352769bbafffc60f1783504c60b00e1a74))
+* distinguish webhook identifier types ([4a7ce6b](https://github.com/dcc-mcp/fpt-cli/commit/4a7ce6b7d7b09a26836acd3da3ff82ef6474c439))
+* refresh registered command count ([f170fa5](https://github.com/dcc-mcp/fpt-cli/commit/f170fa5c7fdd44c02ddc2089d0a110afb9c7c96b))
+* specify macOS checksum archive ([5d2746e](https://github.com/dcc-mcp/fpt-cli/commit/5d2746ebd7d77cc4c2793c080f6fc79767b8ec7b))
+* use canonical FPT self update command ([a260c82](https://github.com/dcc-mcp/fpt-cli/commit/a260c825c65774bcca93aadde03c882f6aa09e3c))
+
+
+### Miscellaneous Chores
+
+* **agent:** baseline — uncommitted work from the local directory ([f7d8a97](https://github.com/dcc-mcp/fpt-cli/commit/f7d8a97a4abed9a1f73bd159956c4f153420fcc3))
+* **deps:** enforce quota-safe Renovate schedule and concurrency limits ([#171](https://github.com/dcc-mcp/fpt-cli/issues/171)) ([04eea5f](https://github.com/dcc-mcp/fpt-cli/commit/04eea5f955652fd1b3c4f2c9942b901e76da21ab))
+* **deps:** update rust crate assert_cmd to v2.2.2 ([94e8d31](https://github.com/dcc-mcp/fpt-cli/commit/94e8d313aebae0867a1d4f85fd05d1e6c097632c))
+* keep delivery branch free of local workspace artifacts ([ea0b809](https://github.com/dcc-mcp/fpt-cli/commit/ea0b80974f372e9bf88032c0e94da8fca4907d97))
+
 ## [0.2.32](https://github.com/dcc-mcp/fpt-cli/compare/v0.2.31...v0.2.32) (2026-10-17)
 
 
