@@ -55,37 +55,81 @@ vx just capabilities
 ### 安装
 
 `dccmcp` 是 DCC-MCP 生态的标准命令行控制面。
-请通过 [dcc-mcp-cli](https://github.com/dcc-mcp/dcc-mcp-cli) 的官方安装脚本安装；
-脚本会将 `dccmcp` 加入 `PATH`，并创建兼容命令 `dcc-mcp-cli`：
+请通过 [dcc-mcp-cli](https://github.com/dcc-mcp/dcc-mcp-cli) 的官方安装脚本安装。
+Linux/macOS 下脚本安装到 `~/.local/bin`（或 `$DCC_MCP_INSTALL_DIR`），
+Windows 下安装到 `%LOCALAPPDATA%\dcc-mcp\bin`（或 `$env:DCC_MCP_INSTALL_DIR`），
+并创建兼容命令 `dcc-mcp-cli`。
+
+先下载并检查 Unix 安装脚本，再决定是否运行：
 
 ```bash
 curl -fL https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.sh -o install-cli.sh
+cat ./install-cli.sh
+```
+
+检查脚本内容后再运行：
+
+```bash
 sh ./install-cli.sh
 ```
 
+Windows 下同样先下载并检查 PowerShell 安装脚本：
+
 ```powershell
 Invoke-WebRequest https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.ps1 -OutFile .\install-cli.ps1
-& .\install-cli.ps1
+Get-Content .\install-cli.ps1
 ```
 
-运行下载的安装脚本前请先检查脚本内容。设置 `DCC_MCP_VERSION` 或传入 `--version`
+Windows PowerShell 默认的 `Restricted` 策略会阻止本地脚本运行，请使用仅作用于当前进程的策略覆盖：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-cli.ps1
+```
+
+该方式不会修改用户或计算机级别的策略。设置 `DCC_MCP_VERSION` 或传入 `--version`
 可安装指定版本。也可以使用包管理器：
 `winget install --id DccMcp.DccMcpCli --exact` 或
 `brew tap dcc-mcp/tap && brew install dccmcp`。
 
+Unix 安装脚本只打印 `PATH` 提示，不会修改 shell 配置。如果找不到 `dccmcp`，
+请添加安装目录并打开新的 shell：
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"   # 自定义目录时使用 $DCC_MCP_INSTALL_DIR
+```
+
+如需永久生效，把同一行加入 `~/.bashrc` 或 `~/.zshrc`。Windows 安装脚本会更新用户
+`PATH`，请打开新终端后再运行 `dccmcp`。
+
 FPT 专用 CLI 二进制使用独立发布通道：
+
+先下载并检查 Unix 安装脚本：
 
 ```bash
 curl -fL https://raw.githubusercontent.com/dcc-mcp/fpt-cli/main/scripts/install.sh -o install-fpt.sh
+cat ./install-fpt.sh
+```
+
+检查脚本内容后再运行：
+
+```bash
 sh ./install-fpt.sh
 ```
 
+Windows 下同样先下载并检查安装脚本：
+
 ```powershell
 Invoke-WebRequest https://raw.githubusercontent.com/dcc-mcp/fpt-cli/main/scripts/install.ps1 -OutFile .\install-fpt.ps1
-& .\install-fpt.ps1
+Get-Content .\install-fpt.ps1
 ```
 
-运行下载的安装脚本前请先检查脚本内容。`fpt` 预构建发布产物当前覆盖：
+使用同样的进程级策略覆盖运行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-fpt.ps1
+```
+
+`fpt` 预构建发布产物当前覆盖：
 
 - **Linux**：`x86_64-unknown-linux-gnu`
 - **Windows**：`x86_64-pc-windows-msvc`
@@ -96,6 +140,11 @@ Invoke-WebRequest https://raw.githubusercontent.com/dcc-mcp/fpt-cli/main/scripts
 - `FPT_INSTALL_VERSION`：安装指定版本而不是 `latest`
 - `FPT_INSTALL_DIR`：覆盖安装目录
 - `FPT_INSTALL_REPOSITORY`：覆盖 GitHub 仓库（格式：`owner/repo`）
+
+两个 `fpt` 安装脚本都不会修改 `PATH`：默认目录为 Linux/macOS 的 `~/.local/bin`
+和 Windows 的 `%USERPROFILE%\.fpt\bin`（可用 `FPT_INSTALL_DIR` 覆盖）。请将该目录
+加入 shell 配置或用户 `PATH`，并打开新 shell 后再直接运行 `fpt`；也可以使用安装
+后二进制的完整路径。
 
 ### 自更新
 
