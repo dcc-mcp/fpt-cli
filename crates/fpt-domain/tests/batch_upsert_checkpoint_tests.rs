@@ -825,6 +825,20 @@ impl ShotgridTransport for UpsertTransport {
         ))
     }
 
+    async fn field_upload_url(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _file_name: &str,
+        _multipart: bool,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
     async fn field_upload_complete(
         &self,
         _config: &ConnectionSettings,

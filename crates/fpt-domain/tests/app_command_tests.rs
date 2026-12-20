@@ -85,6 +85,7 @@ struct RecordedState {
     record_upload_complete_calls: Vec<(String, u64, Value)>,
     record_upload_multipart_calls: Vec<RecordMultipartCall>,
     record_upload_abort_calls: Vec<(String, u64, Value)>,
+    field_upload_url_calls: Vec<(String, u64, String, String, bool)>,
     field_upload_complete_calls: Vec<(String, u64, String, String, Value)>,
     field_upload_multipart_calls: Vec<FieldMultipartCall>,
     field_upload_abort_calls: Vec<(String, u64, String, Value)>,
@@ -979,6 +980,29 @@ impl ShotgridTransport for RecordingTransport {
             .record_upload_abort_calls
             .push((entity.to_string(), id, body.clone()));
         Ok(json!({"aborted": true}))
+    }
+
+    async fn field_upload_url(
+        &self,
+        _config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+        file_name: &str,
+        multipart: bool,
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .field_upload_url_calls
+            .push((
+                entity.to_string(),
+                id,
+                field_name.to_string(),
+                file_name.to_string(),
+                multipart,
+            ));
+        Ok(json!({"url": "https://example.test/field-upload"}))
     }
 
     async fn field_upload_complete(
@@ -1878,6 +1902,20 @@ impl ShotgridTransport for FindOneTransport {
         ))
     }
 
+    async fn field_upload_url(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _file_name: &str,
+        _multipart: bool,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
     async fn field_upload_complete(
         &self,
         _config: &ConnectionSettings,
@@ -2691,6 +2729,20 @@ impl ShotgridTransport for NoteThreadsNotFoundTransport {
         _entity: &str,
         _id: u64,
         _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn field_upload_url(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _file_name: &str,
+        _multipart: bool,
     ) -> Result<Value> {
         Err(fpt_core::AppError::unsupported(
             "not implemented in test transport",
@@ -3522,6 +3574,20 @@ impl ShotgridTransport for SlowGetTransport {
         _entity: &str,
         _id: u64,
         _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn field_upload_url(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _file_name: &str,
+        _multipart: bool,
     ) -> Result<Value> {
         Err(fpt_core::AppError::unsupported(
             "not implemented in test transport",
@@ -6484,4 +6550,32 @@ async fn capabilities_includes_permission_group_specs() {
     assert!(names.contains(&"schema.permission-groups"));
     assert!(names.contains(&"schema.permission-group-entity-permissions"));
     assert!(names.contains(&"schema.permission-group-field-permissions"));
+}
+
+#[tokio::test]
+async fn field_upload_url_delegates_to_transport() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+
+    app.field_upload_url(
+        overrides(),
+        "Asset",
+        7,
+        "sg_uploaded_movie",
+        "clip.mov",
+        true,
+    )
+    .await
+    .expect("field upload url succeeds");
+
+    assert_eq!(
+        transport.snapshot().field_upload_url_calls,
+        vec![(
+            "Asset".to_string(),
+            7,
+            "sg_uploaded_movie".to_string(),
+            "clip.mov".to_string(),
+            true,
+        )]
+    );
 }

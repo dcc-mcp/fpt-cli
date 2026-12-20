@@ -212,6 +212,15 @@ async fn record_upload_family_uses_expected_methods_and_paths() {
 async fn field_upload_family_uses_expected_methods_and_paths() {
     let server = MockServer::start();
     let _auth = mock_auth(&server);
+    let url = server.mock(|when, then| {
+        when.method(GET)
+            .path("/api/v1.1/entity/assets/7/sg_uploaded_movie/_upload")
+            .query_param("filename", "clip.mov")
+            .query_param("multipart_upload", "false");
+        then.status(200)
+            .header("content-type", "application/json")
+            .json_body(json_response());
+    });
     let complete = server.mock(|when, then| {
         when.method(POST)
             .path("/api/v1.1/entity/assets/7/sg_uploaded_movie/_upload")
@@ -240,6 +249,10 @@ async fn field_upload_family_uses_expected_methods_and_paths() {
     let transport = RestTransport::default();
     let config = script_config(&server);
 
+    transport
+        .field_upload_url(&config, "Asset", 7, "sg_uploaded_movie", "clip.mov", false)
+        .await
+        .expect("field upload url succeeds");
     transport
         .field_upload_complete(
             &config,
@@ -272,6 +285,7 @@ async fn field_upload_family_uses_expected_methods_and_paths() {
         .await
         .expect("field abort succeeds");
 
+    url.assert_calls(1);
     complete.assert_calls(1);
     multipart.assert_calls(1);
     abort.assert_calls(1);

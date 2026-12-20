@@ -632,6 +632,7 @@ fn capabilities_exposes_newly_integrated_rest_commands() {
         predicate::str::contains("\"identity.scopes\"")
             .and(predicate::str::contains("\"entity.field-read\""))
             .and(predicate::str::contains("\"upload.record-url\""))
+            .and(predicate::str::contains("\"upload.field-url\""))
             .and(predicate::str::contains("\"upload.field-abort\""))
             .and(predicate::str::contains(
                 "\"preferences.custom-entity-config\"",
@@ -664,6 +665,18 @@ fn upload_multipart_commands_are_registered() {
             .and(predicate::str::contains(
                 "preferences.custom-entity-configure",
             )),
+    );
+}
+
+#[test]
+fn upload_field_url_contract_is_registered() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["upload", "field-url", "--help"]);
+
+    command.assert().success().stdout(
+        predicate::str::contains("field-url")
+            .and(predicate::str::contains("multipart"))
+            .and(predicate::str::contains("FILE_NAME")),
     );
 }
 
