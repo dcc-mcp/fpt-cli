@@ -28,7 +28,7 @@ const PREFERENCES_UPDATE_EXAMPLES: &[&str] = &[
 ];
 
 const PREFERENCES_UPDATE_NOTES: &[&str] = &[
-    "Uses the REST endpoint PUT /preferences",
+    "Uses the REST endpoint PUT /preferences/update",
     "Updates site-level ShotGrid preferences",
     "Input must be a JSON object with preference key-value pairs",
 ];

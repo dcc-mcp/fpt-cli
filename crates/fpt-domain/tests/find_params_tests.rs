@@ -462,6 +462,34 @@ impl ShotgridTransport for RecordingTransport {
     ) -> Result<Value> {
         Err(AppError::not_implemented("subscription_user_assign"))
     }
+
+    async fn export_page(
+        &self,
+        _config: &ConnectionSettings,
+        _page_id: u64,
+        _format: &str,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("export_page"))
+    }
+
+    async fn export_page_layout(
+        &self,
+        _config: &ConnectionSettings,
+        _page_id: u64,
+        _layout_name: &str,
+        _format: &str,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("export_page_layout"))
+    }
+
+    async fn transcode_metadata(
+        &self,
+        _config: &ConnectionSettings,
+        _record_id: u64,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("transcode_metadata"))
+    }
 }
 
 fn test_overrides() -> ConnectionOverrides {

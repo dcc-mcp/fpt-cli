@@ -1,9 +1,10 @@
 use crate::cli::{
     ActivityCommands, AuthCommands, BatchEntityCommands, Cli, Commands, DownloadCommands,
-    EntityCommands, EventLogCommands, FilmstripCommands, FollowersCommands, HierarchyCommands,
-    InspectCommands, LicenseCommands, NoteCommands, PreferencesCommands, ScheduleCommands,
-    SchemaCommands, SelfCommands, ServerCommands, SubscriptionCommands, ThumbnailCommands,
-    UploadCommands, UserCommands, WebhookCommands, WorkScheduleCommands,
+    EntityCommands, EventLogCommands, ExportCommands, FilmstripCommands, FollowersCommands,
+    HierarchyCommands, InspectCommands, LicenseCommands, NoteCommands, PreferencesCommands,
+    ScheduleCommands, SchemaCommands, SelfCommands, ServerCommands, SubscriptionCommands,
+    ThumbnailCommands, TranscodeCommands, UploadCommands, UserCommands, WebhookCommands,
+    WorkScheduleCommands,
 };
 use crate::config;
 use crate::self_update;
@@ -499,6 +500,25 @@ pub async fn run(cli: Cli) -> Result<Value> {
             SubscriptionCommands::UserAssign { input } => {
                 let body = required_json_input(input)?;
                 app.subscription_user_assign(connection, body).await
+            }
+        },
+        Commands::Export(command) => match command {
+            ExportCommands::Page { page_id, format } => {
+                app.export_page(connection, page_id, &format).await
+            }
+            ExportCommands::PageLayout {
+                page_id,
+                layout_name,
+                format,
+            } => {
+                app.export_page_layout(connection, page_id, &layout_name, &format)
+                    .await
+            }
+        },
+        Commands::Transcode(command) => match command {
+            TranscodeCommands::Metadata { record_id, input } => {
+                let body = required_json_input(input)?;
+                app.transcode_metadata(connection, record_id, body).await
             }
         },
         Commands::SelfCommand(command) => match command {

@@ -628,6 +628,165 @@ async fn entity_unfollow_deletes_user_from_followers_endpoint() {
     assert_eq!(response["status"], 204);
 }
 
+#[tokio::test]
+async fn export_page_hits_expected_path_with_format_extension() {
+    let server = MockServer::start();
+    let auth = mock_auth(&server);
+    let export = server.mock(|when, then| {
+        when.method(GET)
+            .path("/api/v1.1/exports/page/42.csv")
+            .header("authorization", "Bearer token-123");
+        then.status(200)
+            .header("content-type", "text/csv")
+            .body("col1,col2\nval1,val2");
+    });
+    let transport = RestTransport::default();
+    let config = script_config(&server);
+
+    let response = transport
+        .export_page(&config, 42, "csv")
+        .await
+        .expect("export page succeeds");
+
+    assert_eq!(auth.calls(), 1);
+    assert_eq!(export.calls(), 1);
+    assert_eq!(response["format"], "csv");
+    assert_eq!(response["content"], "col1,col2\nval1,val2");
+}
+
+#[tokio::test]
+async fn export_page_layout_hits_expected_path_with_layout_and_format() {
+    let server = MockServer::start();
+    let auth = mock_auth(&server);
+    let export = server.mock(|when, then| {
+        when.method(GET)
+            .path("/api/v1.1/exports/page/99/my_layout.csv")
+            .header("authorization", "Bearer token-123");
+        then.status(200)
+            .header("content-type", "text/csv")
+            .body("id,name\n1,Shot010");
+    });
+    let transport = RestTransport::default();
+    let config = script_config(&server);
+
+    let response = transport
+        .export_page_layout(&config, 99, "my_layout", "csv")
+        .await
+        .expect("export page layout succeeds");
+
+    assert_eq!(auth.calls(), 1);
+    assert_eq!(export.calls(), 1);
+    assert_eq!(response["format"], "csv");
+    assert_eq!(response["content"], "id,name\n1,Shot010");
+}
+
+#[tokio::test]
+async fn export_page_layout_encodes_url_delimiters_in_single_segment() {
+    let server = MockServer::start();
+    let auth = mock_auth(&server);
+    let export = server.mock(|when, then| {
+        when.method(GET)
+            .path("/api/v1.1/exports/page/99/Review%231%3Fa=b%2Fc.csv")
+            .header("authorization", "Bearer token-123");
+        then.status(200)
+            .header("content-type", "text/csv")
+            .body("id\n1");
+    });
+    let transport = RestTransport::default();
+    let config = script_config(&server);
+
+    let response = transport
+        .export_page_layout(&config, 99, "Review#1?a=b/c", "csv")
+        .await
+        .expect("export page layout with special characters succeeds");
+
+    assert_eq!(auth.calls(), 1);
+    assert_eq!(export.calls(), 1);
+    assert_eq!(response["format"], "csv");
+    assert_eq!(response["content"], "id\n1");
+}
+
+#[tokio::test]
+async fn export_page_encodes_url_delimiters_in_format() {
+    let server = MockServer::start();
+    let auth = mock_auth(&server);
+    let export = server.mock(|when, then| {
+        when.method(GET)
+            .path("/api/v1.1/exports/page/42.csv%3Fx=1%23frag%2Fup")
+            .header("authorization", "Bearer token-123");
+        then.status(200)
+            .header("content-type", "text/csv")
+            .body("id\n1");
+    });
+    let transport = RestTransport::default();
+    let config = script_config(&server);
+
+    let response = transport
+        .export_page(&config, 42, "csv?x=1#frag/up")
+        .await
+        .expect("export page with delimiters in format succeeds");
+
+    assert_eq!(auth.calls(), 1);
+    assert_eq!(export.calls(), 1);
+    assert_eq!(response["format"], "csv?x=1#frag/up");
+    assert_eq!(response["content"], "id\n1");
+}
+
+#[tokio::test]
+async fn export_page_returns_error_on_non_success_status() {
+    let server = MockServer::start();
+    let auth = mock_auth(&server);
+    let export = server.mock(|when, then| {
+        when.method(GET)
+            .path("/api/v1.1/exports/page/42.csv")
+            .header("authorization", "Bearer token-123");
+        then.status(404)
+            .header("content-type", "application/json")
+            .json_body(json!({"errors": [{"title": "Page not found"}]}));
+    });
+    let transport = RestTransport::default();
+    let config = script_config(&server);
+
+    let err = transport
+        .export_page(&config, 42, "csv")
+        .await
+        .expect_err("export page 404 returns error");
+
+    assert_eq!(auth.calls(), 1);
+    assert_eq!(export.calls(), 1);
+    assert!(err.to_string().contains("404"));
+}
+
+#[tokio::test]
+async fn transcode_metadata_posts_body_to_expected_path() {
+    let server = MockServer::start();
+    let auth = mock_auth(&server);
+    let transcode = server.mock(|when, then| {
+        when.method(POST)
+            .path("/api/v1.1/transcode/attachment_metadata/777")
+            .header("authorization", "Bearer token-123")
+            .json_body(json!({"codec": "h264", "resolution": "1080p"}));
+        then.status(200)
+            .header("content-type", "application/json")
+            .json_body(json!({"data": {"id": 777, "status": "queued"}}));
+    });
+    let transport = RestTransport::default();
+    let config = script_config(&server);
+
+    let response = transport
+        .transcode_metadata(
+            &config,
+            777,
+            &json!({"codec": "h264", "resolution": "1080p"}),
+        )
+        .await
+        .expect("transcode metadata succeeds");
+
+    assert_eq!(auth.calls(), 1);
+    assert_eq!(transcode.calls(), 1);
+    assert_eq!(response["data"]["status"], "queued");
+}
+
 // --- Upload / Download / Thumbnail URL endpoints ---
 
 #[tokio::test]
@@ -1773,7 +1932,7 @@ async fn preferences_update_uses_expected_put_path() {
     let auth = mock_auth(&server);
     let prefs = server.mock(|when, then| {
         when.method(PUT)
-            .path("/api/v1.1/preferences")
+            .path("/api/v1.1/preferences/update")
             .header("authorization", "Bearer token-123");
         then.status(200)
             .header("content-type", "application/json")

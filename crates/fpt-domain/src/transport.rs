@@ -520,6 +520,34 @@ pub trait ShotgridTransport {
         config: &ConnectionSettings,
         body: &Value,
     ) -> Result<Value>;
+
+    /// Export a ShotGrid page to a file via
+    /// `GET /api/{ver}/exports/page/{page_id}.{format}`.
+    async fn export_page(
+        &self,
+        config: &ConnectionSettings,
+        page_id: u64,
+        format: &str,
+    ) -> Result<Value>;
+
+    /// Export a ShotGrid page with a named layout via
+    /// `GET /api/{ver}/exports/page/{page_id}/{layout_name}.{format}`.
+    async fn export_page_layout(
+        &self,
+        config: &ConnectionSettings,
+        page_id: u64,
+        layout_name: &str,
+        format: &str,
+    ) -> Result<Value>;
+
+    /// Set or update transcoding metadata for an attachment record via
+    /// `POST /api/{ver}/transcode/attachment_metadata/{record_id}`.
+    async fn transcode_metadata(
+        &self,
+        config: &ConnectionSettings,
+        record_id: u64,
+        body: &Value,
+    ) -> Result<Value>;
 }
 
 #[derive(Debug, Clone)]
@@ -977,6 +1005,87 @@ impl RestTransport {
             }
 
             return Self::parse_response(response, TRANSPORT_REST).await;
+        }
+    }
+
+    fn build_export_url(
+        config: &ConnectionSettings,
+        segments: &[&str],
+        resource: &str,
+    ) -> Result<Url> {
+        let mut url = Self::build_url(config, "", &[])?;
+        url.path_segments_mut()
+            .map_err(|()| {
+                AppError::internal(format!("could not build REST URL `{resource}`"))
+                    .with_operation("build_export_url")
+                    .with_resource(resource)
+            })?
+            .pop_if_empty()
+            .extend(segments);
+        Ok(url)
+    }
+
+    async fn authorized_export_request(
+        &self,
+        config: &ConnectionSettings,
+        resource: &str,
+        segments: &[&str],
+        format: &str,
+    ) -> Result<Value> {
+        let debug = Self::is_debug();
+        let max_attempts = Self::max_retry_attempts();
+        let accept = if format.eq_ignore_ascii_case("csv") {
+            "text/csv, */*;q=0.8"
+        } else {
+            "*/*"
+        };
+        let mut attempt = 0u32;
+        loop {
+            attempt += 1;
+            let token = self.access_token_response(config).await?;
+            let url = Self::build_export_url(config, segments, resource)?;
+            let response = self
+                .client
+                .request(Method::GET, url)
+                .header(ACCEPT, accept)
+                .bearer_auth(token.access_token)
+                .send()
+                .await
+                .map_err(|error| {
+                    AppError::network(format!("could not send the ShotGrid REST request: {error}"))
+                        .with_operation("authorized_export_request")
+                        .with_transport(TRANSPORT_REST)
+                        .with_resource(resource)
+                        .with_retryable_reason(
+                            "transient network failure while sending a REST request",
+                        )
+                        .retryable(true)
+                })?;
+
+            let status = response.status();
+            if Self::should_retry_rate_limit(status, attempt, max_attempts, debug).await {
+                continue;
+            }
+
+            if !status.is_success() {
+                return Self::parse_response(response, TRANSPORT_REST).await;
+            }
+
+            let text = response.text().await.map_err(|error| {
+                AppError::network(format!(
+                    "could not read ShotGrid {TRANSPORT_REST} export response body: {error}"
+                ))
+                .with_operation("authorized_export_request")
+                .with_transport(TRANSPORT_REST)
+                .with_resource(resource)
+                .with_retryable_reason("transient network failure while reading the response body")
+                .retryable(true)
+            })?;
+
+            return Ok(json!({
+                "format": format,
+                "content": text,
+            }));
         }
     }
 
@@ -1671,7 +1780,7 @@ impl ShotgridTransport for RestTransport {
     }
 
     async fn preferences_update(&self, config: &ConnectionSettings, body: &Value) -> Result<Value> {
-        self.authorized_json_request(config, Method::PUT, "preferences", &[], Some(body))
+        self.authorized_json_request(config, Method::PUT, "preferences/update", &[], Some(body))
             .await
     }
 
@@ -2074,6 +2183,48 @@ impl ShotgridTransport for RestTransport {
             Some(body),
         )
         .await
+    }
+
+    async fn export_page(
+        &self,
+        config: &ConnectionSettings,
+        page_id: u64,
+        format: &str,
+    ) -> Result<Value> {
+        let filename = format!("{page_id}.{format}");
+        let resource = format!("exports/page/{filename}");
+        self.authorized_export_request(config, &resource, &["exports", "page", &filename], format)
+            .await
+    }
+
+    async fn export_page_layout(
+        &self,
+        config: &ConnectionSettings,
+        page_id: u64,
+        layout_name: &str,
+        format: &str,
+    ) -> Result<Value> {
+        let page_id_segment = page_id.to_string();
+        let filename = format!("{layout_name}.{format}");
+        let resource = format!("exports/page/{page_id_segment}/{filename}");
+        self.authorized_export_request(
+            config,
+            &resource,
+            &["exports", "page", &page_id_segment, &filename],
+            format,
+        )
+        .await
+    }
+
+    async fn transcode_metadata(
+        &self,
+        config: &ConnectionSettings,
+        record_id: u64,
+        body: &Value,
+    ) -> Result<Value> {
+        let path = format!("transcode/attachment_metadata/{record_id}");
+        self.authorized_json_request(config, Method::POST, &path, &[], Some(body))
+            .await
     }
 }
 
