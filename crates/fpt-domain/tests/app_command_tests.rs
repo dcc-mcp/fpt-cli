@@ -841,7 +841,9 @@ impl ShotgridTransport for RecordingTransport {
         layout_name: &str,
         format: &str,
     ) -> Result<Value> {
-        Ok(json!({"page_id": page_id, "layout_name": layout_name, "format": format, "data": "exported"}))
+        Ok(
+            json!({"page_id": page_id, "layout_name": layout_name, "format": format, "data": "exported"}),
+        )
     }
 
     async fn transcode_metadata(
@@ -5256,4 +5258,64 @@ async fn subscription_user_assign_rejects_non_string_subscription() {
         .expect_err("non-string subscription is rejected");
 
     assert_eq!(error.envelope().code, "INVALID_INPUT");
+}
+
+// ---------------------------------------------------------------------------
+// Export / transcode endpoints
+// ---------------------------------------------------------------------------
+
+#[tokio::test]
+async fn export_page_delegates_to_transport() {
+    let app = App::new(RecordingTransport::default());
+
+    let result = app
+        .export_page(overrides(), 42, "csv")
+        .await
+        .expect("export_page succeeds");
+
+    assert_eq!(result["page_id"], 42);
+    assert_eq!(result["format"], "csv");
+    assert_eq!(result["data"], "exported");
+}
+
+#[tokio::test]
+async fn export_page_layout_delegates_to_transport() {
+    let app = App::new(RecordingTransport::default());
+
+    let result = app
+        .export_page_layout(overrides(), 99, "my_layout", "xml")
+        .await
+        .expect("export_page_layout succeeds");
+
+    assert_eq!(result["page_id"], 99);
+    assert_eq!(result["layout_name"], "my_layout");
+    assert_eq!(result["format"], "xml");
+    assert_eq!(result["data"], "exported");
+}
+
+#[tokio::test]
+async fn transcode_metadata_delegates_to_transport() {
+    let app = App::new(RecordingTransport::default());
+    let body = json!({"codec": "h264", "resolution": "1080p"});
+
+    let result = app
+        .transcode_metadata(overrides(), 777, body.clone())
+        .await
+        .expect("transcode_metadata succeeds");
+
+    assert_eq!(result["record_id"], 777);
+    assert_eq!(result["body"], body);
+    assert_eq!(result["status"], "queued");
+}
+
+#[tokio::test]
+async fn capabilities_includes_export_and_transcode_specs() {
+    let app = App::new(RecordingTransport::default());
+    let result = app.capabilities(env!("CARGO_PKG_VERSION"));
+    let commands = result["commands"].as_array().expect("commands array");
+    let names: Vec<&str> = commands.iter().filter_map(|c| c["name"].as_str()).collect();
+
+    for name in ["export.page", "export.page-layout", "transcode.metadata"] {
+        assert!(names.contains(&name), "should include {}", name);
+    }
 }

@@ -694,7 +694,11 @@ async fn transcode_metadata_posts_body_to_expected_path() {
     let config = script_config(&server);
 
     let response = transport
-        .transcode_metadata(&config, 777, &json!({"codec": "h264", "resolution": "1080p"}))
+        .transcode_metadata(
+            &config,
+            777,
+            &json!({"codec": "h264", "resolution": "1080p"}),
+        )
         .await
         .expect("transcode metadata succeeds");
 

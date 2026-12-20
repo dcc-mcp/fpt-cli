@@ -571,3 +571,54 @@ fn webhook_hook_read_rejects_empty_hook_id() {
         .failure()
         .stderr(predicate::str::contains("INVALID_INPUT"));
 }
+
+#[test]
+fn capabilities_outputs_export_and_transcode_contracts() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["capabilities", "--output", "json"]);
+
+    command
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("\"export.page\""))
+        .stdout(predicate::str::contains("\"export.page-layout\""))
+        .stdout(predicate::str::contains("\"transcode.metadata\""));
+}
+
+#[test]
+fn export_help_lists_page_subcommands() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["export", "--help"]);
+
+    command
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("page-layout"))
+        .stdout(predicate::str::contains("page"));
+}
+
+#[test]
+fn transcode_help_lists_metadata_subcommand() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["transcode", "--help"]);
+
+    command
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("metadata"));
+}
+
+#[test]
+fn transcode_metadata_rejects_missing_input() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.env("FPT_SITE", "https://example.shotgrid.autodesk.com");
+    command.env("FPT_AUTH_MODE", "script");
+    command.env("FPT_SCRIPT_NAME", "openclaw");
+    command.env("FPT_SCRIPT_KEY", "secret-key");
+    command.args(["transcode", "metadata", "--record-id", "777"]);
+
+    command
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("required"));
+}

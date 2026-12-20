@@ -17,9 +17,7 @@ where
         format: &str,
     ) -> Result<Value> {
         let config = ConnectionSettings::resolve(overrides)?;
-        self.transport
-            .export_page(&config, page_id, format)
-            .await
+        self.transport.export_page(&config, page_id, format).await
     }
 
     pub async fn export_page_layout(
