@@ -60,9 +60,9 @@ jobs:
           ref: ${{ ((github.event_name == 'workflow_call' || github.event_name == 'workflow_dispatch') && inputs.ref) || github.ref }}
 
       - name: Setup vx
-        uses: loonghao/vx@v0.9.33
+        uses: vx-org/vx@b642d13c7df30fba2f90bb4b3a71b880553e9dab # v0.9.40
         with:
-          version: "0.9.33"
+          version: "0.9.40"
           github-token: ${{ secrets.GITHUB_TOKEN }}
           # The action's restore-keys ignore `version`, so a cache entry written
           # by an older vx still wins the restore and install.sh then skips the

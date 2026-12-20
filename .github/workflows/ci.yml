@@ -32,9 +32,9 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Setup vx
-        uses: loonghao/vx@v0.9.33
+        uses: vx-org/vx@b642d13c7df30fba2f90bb4b3a71b880553e9dab # v0.9.40
         with:
-          version: "0.9.33"
+          version: "0.9.40"
           github-token: ${{ secrets.GITHUB_TOKEN }}
           # The action's restore-keys ignore `version`, so a cache entry written
           # by an older vx still wins the restore and install.sh then skips the
@@ -51,8 +51,8 @@ jobs:
           set -euo pipefail
           actual="$(vx --version | head -1)"
           echo "vx version: ${actual}"
-          if [[ "${actual}" != *"0.9.33"* ]]; then
-            echo "::error::expected vx 0.9.33, got '${actual}'; the pin did not take effect"
+          if [[ "${actual}" != *"0.9.40"* ]]; then
+            echo "::error::expected vx 0.9.40, got '${actual}'; the pin did not take effect"
             exit 1
           fi
 
@@ -87,9 +87,9 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Setup vx
-        uses: loonghao/vx@v0.9.33
+        uses: vx-org/vx@b642d13c7df30fba2f90bb4b3a71b880553e9dab # v0.9.40
         with:
-          version: "0.9.33"
+          version: "0.9.40"
           github-token: ${{ secrets.GITHUB_TOKEN }}
           # The action's restore-keys ignore `version`, so a cache entry written
           # by an older vx still wins the restore and install.sh then skips the
@@ -106,8 +106,8 @@ jobs:
           set -euo pipefail
           actual="$(vx --version | head -1)"
           echo "vx version: ${actual}"
-          if [[ "${actual}" != *"0.9.33"* ]]; then
-            echo "::error::expected vx 0.9.33, got '${actual}'; the pin did not take effect"
+          if [[ "${actual}" != *"0.9.40"* ]]; then
+            echo "::error::expected vx 0.9.40, got '${actual}'; the pin did not take effect"
             exit 1
           fi
 
@@ -143,9 +143,9 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Setup vx
-        uses: loonghao/vx@v0.9.33
+        uses: vx-org/vx@b642d13c7df30fba2f90bb4b3a71b880553e9dab # v0.9.40
         with:
-          version: "0.9.33"
+          version: "0.9.40"
           github-token: ${{ secrets.GITHUB_TOKEN }}
           cache: false
 
@@ -155,8 +155,8 @@ jobs:
           set -euo pipefail
           actual="$(vx --version | head -1)"
           echo "vx version: ${actual}"
-          if [[ "${actual}" != *"0.9.33"* ]]; then
-            echo "::error::expected vx 0.9.33, got '${actual}'; the pin did not take effect"
+          if [[ "${actual}" != *"0.9.40"* ]]; then
+            echo "::error::expected vx 0.9.40, got '${actual}'; the pin did not take effect"
             exit 1
           fi
 
@@ -212,9 +212,9 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Setup vx
-        uses: loonghao/vx@v0.9.33
+        uses: vx-org/vx@b642d13c7df30fba2f90bb4b3a71b880553e9dab # v0.9.40
         with:
-          version: "0.9.33"
+          version: "0.9.40"
           github-token: ${{ secrets.GITHUB_TOKEN }}
           # The action's restore-keys ignore `version`, so a cache entry written
           # by an older vx still wins the restore and install.sh then skips the
@@ -231,8 +231,8 @@ jobs:
           set -euo pipefail
           actual="$(vx --version | head -1)"
           echo "vx version: ${actual}"
-          if [[ "${actual}" != *"0.9.33"* ]]; then
-            echo "::error::expected vx 0.9.33, got '${actual}'; the pin did not take effect"
+          if [[ "${actual}" != *"0.9.40"* ]]; then
+            echo "::error::expected vx 0.9.40, got '${actual}'; the pin did not take effect"
             exit 1
           fi
 
@@ -287,9 +287,9 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Setup vx
-        uses: loonghao/vx@v0.9.33
+        uses: vx-org/vx@b642d13c7df30fba2f90bb4b3a71b880553e9dab # v0.9.40
         with:
-          version: "0.9.33"
+          version: "0.9.40"
           github-token: ${{ secrets.GITHUB_TOKEN }}
           # The action's restore-keys ignore `version`, so a cache entry written
           # by an older vx still wins the restore and install.sh then skips the
@@ -306,8 +306,8 @@ jobs:
           set -euo pipefail
           actual="$(vx --version | head -1)"
           echo "vx version: ${actual}"
-          if [[ "${actual}" != *"0.9.33"* ]]; then
-            echo "::error::expected vx 0.9.33, got '${actual}'; the pin did not take effect"
+          if [[ "${actual}" != *"0.9.40"* ]]; then
+            echo "::error::expected vx 0.9.40, got '${actual}'; the pin did not take effect"
             exit 1
           fi
 
