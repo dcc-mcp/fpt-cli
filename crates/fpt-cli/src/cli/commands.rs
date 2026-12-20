@@ -63,6 +63,8 @@ pub enum Commands {
     #[command(subcommand)]
     License(LicenseCommands),
     #[command(subcommand)]
+    Identity(IdentityCommands),
+    #[command(subcommand)]
     Webhook(WebhookCommands),
     #[command(subcommand)]
     Subscription(SubscriptionCommands),
@@ -317,6 +319,15 @@ pub enum EntityCommands {
         input: Option<String>,
         #[arg(long = "filter-dsl")]
         filter_dsl: Option<String>,
+    },
+    #[command(
+        name = "field-read",
+        about = "Read a file or attachment field of an entity record"
+    )]
+    FieldRead {
+        entity: String,
+        id: u64,
+        field_name: String,
     },
     #[command(name = "find-one")]
     FindOne {
@@ -581,6 +592,15 @@ pub enum BatchEntityCommands {
 }
 
 #[derive(Debug, Subcommand)]
+pub enum IdentityCommands {
+    #[command(
+        name = "scopes",
+        about = "List active logins for the caller's Autodesk identity"
+    )]
+    Scopes,
+}
+
+#[derive(Debug, Subcommand)]
 pub enum UploadCommands {
     #[command(
         name = "url",
@@ -595,6 +615,66 @@ pub enum UploadCommands {
         content_type: Option<String>,
         #[arg(long, help = "Request a multipart upload URL for large files")]
         multipart: bool,
+    },
+    #[command(name = "record-url", about = "Get a record-level upload URL")]
+    RecordUrl {
+        entity: String,
+        id: u64,
+        file_name: String,
+        #[arg(long, help = "Request a multipart upload URL for large files")]
+        multipart: bool,
+    },
+    #[command(name = "record-complete", about = "Complete a record-level upload")]
+    RecordComplete {
+        entity: String,
+        id: u64,
+        #[arg(long)]
+        input: String,
+    },
+    #[command(
+        name = "record-multipart",
+        about = "Get the next record-level multipart upload URL"
+    )]
+    RecordMultipart {
+        entity: String,
+        id: u64,
+        #[arg(long, help = "JSON array of [key, value] query parameters")]
+        input: String,
+    },
+    #[command(name = "record-abort", about = "Abort a record-level multipart upload")]
+    RecordAbort {
+        entity: String,
+        id: u64,
+        #[arg(long)]
+        input: String,
+    },
+    #[command(name = "field-complete", about = "Complete a field-level upload")]
+    FieldComplete {
+        entity: String,
+        id: u64,
+        field_name: String,
+        file_name: String,
+        #[arg(long)]
+        input: String,
+    },
+    #[command(
+        name = "field-multipart",
+        about = "Get the next field-level multipart upload URL"
+    )]
+    FieldMultipart {
+        entity: String,
+        id: u64,
+        field_name: String,
+        #[arg(long, help = "JSON array of [key, value] query parameters")]
+        input: String,
+    },
+    #[command(name = "field-abort", about = "Abort a field-level multipart upload")]
+    FieldAbort {
+        entity: String,
+        id: u64,
+        field_name: String,
+        #[arg(long)]
+        input: String,
     },
 }
 
@@ -673,6 +753,29 @@ pub enum PreferencesCommands {
         about = "Enable a custom entity type on the ShotGrid site"
     )]
     CustomEntity {
+        #[arg(long)]
+        input: String,
+    },
+    #[command(
+        name = "custom-entity-config",
+        about = "Read a custom entity type configuration"
+    )]
+    CustomEntityConfig { entity_type: String },
+    #[command(
+        name = "custom-entity-configure",
+        about = "Update a custom entity type configuration"
+    )]
+    CustomEntityConfigure {
+        entity_type: String,
+        #[arg(long)]
+        input: String,
+    },
+    #[command(
+        name = "custom-entity-activate",
+        about = "Enable or disable a custom entity type"
+    )]
+    CustomEntityActivate {
+        entity_type: String,
         #[arg(long)]
         input: String,
     },

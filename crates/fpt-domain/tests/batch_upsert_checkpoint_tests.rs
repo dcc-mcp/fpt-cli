@@ -726,6 +726,145 @@ impl ShotgridTransport for UpsertTransport {
         Err(AppError::not_implemented("subscription_user_assign"))
     }
 
+    async fn identity_scopes(&self, _config: &ConnectionSettings) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn entity_field_read(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn preferences_custom_entity_config_read(
+        &self,
+        _config: &ConnectionSettings,
+        _entity_type: &str,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn preferences_custom_entity_configure(
+        &self,
+        _config: &ConnectionSettings,
+        _entity_type: &str,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn preferences_custom_entity_activate(
+        &self,
+        _config: &ConnectionSettings,
+        _entity_type: &str,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn record_upload_url(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _file_name: &str,
+        _multipart: bool,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn record_upload_complete(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn record_upload_multipart(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn record_upload_abort(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn field_upload_complete(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _file_name: &str,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn field_upload_multipart(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn field_upload_abort(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
     async fn export_page(
         &self,
         _config: &ConnectionSettings,

@@ -124,3 +124,163 @@ pub const THUMBNAIL_UPLOAD_SPEC: CommandSpec = CommandSpec {
     examples: THUMBNAIL_UPLOAD_EXAMPLES,
     notes: THUMBNAIL_UPLOAD_NOTES,
 };
+
+const RECORD_UPLOAD_URL_EXAMPLES: &[&str] = &[
+    "fpt upload record-url Shot 123 movie.mp4 --site ... --auth-mode script --script-name ... --script-key ...",
+    "fpt upload record-url Version 456 large.mov --multipart --site ...",
+];
+
+const RECORD_UPLOAD_URL_NOTES: &[&str] = &[
+    "Uses GET /entity/{entity}/{id}/_upload",
+    "Returns a pre-signed URL for uploading an attachment to the record",
+];
+
+pub const RECORD_UPLOAD_URL_SPEC: CommandSpec = CommandSpec {
+    name: "upload.record-url",
+    summary: "Get a record-level upload URL",
+    risk: RiskLevel::Read,
+    implemented: true,
+    supports_dry_run: false,
+    preferred_transport: "rest",
+    fallback_transport: None,
+    input: "entity + id + file_name",
+    output: "json upload parameters",
+    examples: RECORD_UPLOAD_URL_EXAMPLES,
+    notes: RECORD_UPLOAD_URL_NOTES,
+};
+
+const RECORD_UPLOAD_COMPLETE_EXAMPLES: &[&str] =
+    &["fpt upload record-complete Shot 123 --input '{\"filename\":\"movie.mp4\"}' --site ..."];
+
+const RECORD_UPLOAD_COMPLETE_NOTES: &[&str] = &[
+    "Uses POST /entity/{entity}/{id}/_upload",
+    "Completes a previously started record-level upload and links the attachment",
+];
+
+pub const RECORD_UPLOAD_COMPLETE_SPEC: CommandSpec = CommandSpec {
+    name: "upload.record-complete",
+    summary: "Complete a record-level upload",
+    risk: RiskLevel::Write,
+    implemented: true,
+    supports_dry_run: false,
+    preferred_transport: "rest",
+    fallback_transport: None,
+    input: "entity + id + JSON completion body",
+    output: "json",
+    examples: RECORD_UPLOAD_COMPLETE_EXAMPLES,
+    notes: RECORD_UPLOAD_COMPLETE_NOTES,
+};
+
+const RECORD_UPLOAD_MULTIPART_EXAMPLES: &[&str] = &[
+    "fpt upload record-multipart Shot 123 --input '[[\"upload_type\",\"s3\"],[\"part_number\",\"2\"]]' --site ...",
+];
+
+const RECORD_UPLOAD_MULTIPART_NOTES: &[&str] = &[
+    "Uses GET /entity/{entity}/{id}/_upload/multipart",
+    "Input is a JSON array of [key, value] query parameters (filename, upload_type, timestamp, upload_id, part_number)",
+];
+
+pub const RECORD_UPLOAD_MULTIPART_SPEC: CommandSpec = CommandSpec {
+    name: "upload.record-multipart",
+    summary: "Get the next record-level multipart upload URL",
+    risk: RiskLevel::Read,
+    implemented: true,
+    supports_dry_run: false,
+    preferred_transport: "rest",
+    fallback_transport: None,
+    input: "entity + id + JSON array of query parameters",
+    output: "json upload URL",
+    examples: RECORD_UPLOAD_MULTIPART_EXAMPLES,
+    notes: RECORD_UPLOAD_MULTIPART_NOTES,
+};
+
+const RECORD_UPLOAD_ABORT_EXAMPLES: &[&str] =
+    &["fpt upload record-abort Shot 123 --input '{\"upload_id\":\"abc\"}' --site ..."];
+
+const RECORD_UPLOAD_ABORT_NOTES: &[&str] = &[
+    "Uses POST /entity/{entity}/{id}/_upload/multipart_abort",
+    "Aborts an in-progress record-level multipart upload",
+];
+
+pub const RECORD_UPLOAD_ABORT_SPEC: CommandSpec = CommandSpec {
+    name: "upload.record-abort",
+    summary: "Abort a record-level multipart upload",
+    risk: RiskLevel::Write,
+    implemented: true,
+    supports_dry_run: false,
+    preferred_transport: "rest",
+    fallback_transport: None,
+    input: "entity + id + JSON abort body",
+    output: "json",
+    examples: RECORD_UPLOAD_ABORT_EXAMPLES,
+    notes: RECORD_UPLOAD_ABORT_NOTES,
+};
+
+const FIELD_UPLOAD_COMPLETE_EXAMPLES: &[&str] = &[
+    "fpt upload field-complete Shot 123 sg_uploaded_movie movie.mp4 --input '{\"key\":\"value\"}' --site ...",
+];
+
+const FIELD_UPLOAD_COMPLETE_NOTES: &[&str] = &[
+    "Uses POST /entity/{entity}/{id}/{field_name}/_upload",
+    "Completes a field-level upload and links the attachment to the given field",
+];
+
+pub const FIELD_UPLOAD_COMPLETE_SPEC: CommandSpec = CommandSpec {
+    name: "upload.field-complete",
+    summary: "Complete a field-level upload",
+    risk: RiskLevel::Write,
+    implemented: true,
+    supports_dry_run: false,
+    preferred_transport: "rest",
+    fallback_transport: None,
+    input: "entity + id + field_name + file_name + JSON completion body",
+    output: "json",
+    examples: FIELD_UPLOAD_COMPLETE_EXAMPLES,
+    notes: FIELD_UPLOAD_COMPLETE_NOTES,
+};
+
+const FIELD_UPLOAD_MULTIPART_EXAMPLES: &[&str] = &[
+    "fpt upload field-multipart Shot 123 sg_uploaded_movie --input '[[\"part_number\",\"2\"]]' --site ...",
+];
+
+const FIELD_UPLOAD_MULTIPART_NOTES: &[&str] = &[
+    "Uses GET /entity/{entity}/{id}/{field_name}/_upload/multipart",
+    "Input is a JSON array of [key, value] query parameters for the multipart upload",
+];
+
+pub const FIELD_UPLOAD_MULTIPART_SPEC: CommandSpec = CommandSpec {
+    name: "upload.field-multipart",
+    summary: "Get the next field-level multipart upload URL",
+    risk: RiskLevel::Read,
+    implemented: true,
+    supports_dry_run: false,
+    preferred_transport: "rest",
+    fallback_transport: None,
+    input: "entity + id + field_name + JSON array of query parameters",
+    output: "json upload URL",
+    examples: FIELD_UPLOAD_MULTIPART_EXAMPLES,
+    notes: FIELD_UPLOAD_MULTIPART_NOTES,
+};
+
+const FIELD_UPLOAD_ABORT_EXAMPLES: &[&str] = &[
+    "fpt upload field-abort Shot 123 sg_uploaded_movie --input '{\"upload_id\":\"abc\"}' --site ...",
+];
+
+const FIELD_UPLOAD_ABORT_NOTES: &[&str] = &[
+    "Uses POST /entity/{entity}/{id}/{field_name}/_upload/multipart_abort",
+    "Aborts an in-progress field-level multipart upload",
+];
+
+pub const FIELD_UPLOAD_ABORT_SPEC: CommandSpec = CommandSpec {
+    name: "upload.field-abort",
+    summary: "Abort a field-level multipart upload",
+    risk: RiskLevel::Write,
+    implemented: true,
+    supports_dry_run: false,
+    preferred_transport: "rest",
+    fallback_transport: None,
+    input: "entity + id + field_name + JSON abort body",
+    output: "json",
+    examples: FIELD_UPLOAD_ABORT_EXAMPLES,
+    notes: FIELD_UPLOAD_ABORT_NOTES,
+};

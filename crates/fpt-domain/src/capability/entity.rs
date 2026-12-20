@@ -80,6 +80,30 @@ pub const ENTITY_GET_SPEC: CommandSpec = CommandSpec {
     notes: ENTITY_NOTES,
 };
 
+const ENTITY_FIELD_READ_EXAMPLES: &[&str] = &[
+    "fpt entity field-read Shot 123 sg_uploaded_movie --site ... --auth-mode script --script-name ... --script-key ...",
+];
+
+const ENTITY_FIELD_READ_NOTES: &[&str] = &[
+    "Uses the REST endpoint GET /entity/{entity}/{id}/{field_name}",
+    "Reads file or attachment field representations from ShotGrid",
+    "Binary payloads are returned as JSON when the endpoint provides JSON metadata",
+];
+
+pub const ENTITY_FIELD_READ_SPEC: CommandSpec = CommandSpec {
+    name: "entity.field-read",
+    summary: "Read a file or attachment field of an entity record",
+    risk: RiskLevel::Read,
+    implemented: true,
+    supports_dry_run: false,
+    preferred_transport: "rest",
+    fallback_transport: None,
+    input: "entity + id + field_name",
+    output: "json",
+    examples: ENTITY_FIELD_READ_EXAMPLES,
+    notes: ENTITY_FIELD_READ_NOTES,
+};
+
 pub const ENTITY_FIND_SPEC: CommandSpec = CommandSpec {
     name: "entity.find",
     summary: "Query a collection of entity records",

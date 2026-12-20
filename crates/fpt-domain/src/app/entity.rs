@@ -28,6 +28,27 @@ where
         self.transport.entity_get(&config, entity, id, fields).await
     }
 
+    /// Read a file/attachment field via
+    /// `GET /entity/{entity}/{id}/{field_name}`.
+    pub async fn entity_field_read(
+        &self,
+        overrides: ConnectionOverrides,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+    ) -> Result<Value> {
+        validate_entity_type(entity)?;
+        if field_name.trim().is_empty() {
+            return Err(AppError::invalid_input("field_name must not be empty")
+                .with_operation("entity_field_read")
+                .with_invalid_field("field_name"));
+        }
+        let config = ConnectionSettings::resolve(overrides)?;
+        self.transport
+            .entity_field_read(&config, entity, id, field_name)
+            .await
+    }
+
     pub async fn entity_find(
         &self,
         overrides: ConnectionOverrides,

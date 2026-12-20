@@ -10,6 +10,10 @@ use fpt_domain::transport::{FindParams, ShotgridTransport, UploadUrlRequest};
 use fpt_domain::{App, AuthMode, ConnectionOverrides, ConnectionSettings};
 
 use serde_json::{Value, json};
+
+type QueryParams = Vec<(String, String)>;
+type RecordMultipartCall = (String, u64, QueryParams);
+type FieldMultipartCall = (String, u64, String, QueryParams);
 use tokio::time::sleep;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,6 +58,19 @@ struct RecordedState {
     webhook_delivery_redeliver_ids: Vec<String>,
     subscription_user_list_calls: usize,
     subscription_user_assign_bodies: Vec<Value>,
+
+    identity_scopes_calls: usize,
+    entity_field_read_calls: Vec<(String, u64, String)>,
+    custom_entity_config_reads: Vec<String>,
+    custom_entity_configures: Vec<(String, Value)>,
+    custom_entity_activations: Vec<(String, Value)>,
+    record_upload_url_calls: Vec<(String, u64, String, bool)>,
+    record_upload_complete_calls: Vec<(String, u64, Value)>,
+    record_upload_multipart_calls: Vec<RecordMultipartCall>,
+    record_upload_abort_calls: Vec<(String, u64, Value)>,
+    field_upload_complete_calls: Vec<(String, u64, String, String, Value)>,
+    field_upload_multipart_calls: Vec<FieldMultipartCall>,
+    field_upload_abort_calls: Vec<(String, u64, String, Value)>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -825,6 +842,188 @@ impl ShotgridTransport for RecordingTransport {
         Ok(json!({"data": {"updated": 1}}))
     }
 
+    async fn identity_scopes(&self, _config: &ConnectionSettings) -> Result<Value> {
+        self.state.lock().expect("state lock").identity_scopes_calls += 1;
+        Ok(json!([{"login": "script"}]))
+    }
+
+    async fn entity_field_read(
+        &self,
+        _config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .entity_field_read_calls
+            .push((entity.to_string(), id, field_name.to_string()));
+        Ok(json!({"data": {"url": "https://example.test/file"}}))
+    }
+
+    async fn preferences_custom_entity_config_read(
+        &self,
+        _config: &ConnectionSettings,
+        entity_type: &str,
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .custom_entity_config_reads
+            .push(entity_type.to_string());
+        Ok(json!({"entity_type": entity_type}))
+    }
+
+    async fn preferences_custom_entity_configure(
+        &self,
+        _config: &ConnectionSettings,
+        entity_type: &str,
+        body: &Value,
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .custom_entity_configures
+            .push((entity_type.to_string(), body.clone()));
+        Ok(json!({"updated": true}))
+    }
+
+    async fn preferences_custom_entity_activate(
+        &self,
+        _config: &ConnectionSettings,
+        entity_type: &str,
+        body: &Value,
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .custom_entity_activations
+            .push((entity_type.to_string(), body.clone()));
+        Ok(json!({"activated": true}))
+    }
+
+    async fn record_upload_url(
+        &self,
+        _config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        file_name: &str,
+        multipart: bool,
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .record_upload_url_calls
+            .push((entity.to_string(), id, file_name.to_string(), multipart));
+        Ok(json!({"url": "https://example.test/upload"}))
+    }
+
+    async fn record_upload_complete(
+        &self,
+        _config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        body: &Value,
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .record_upload_complete_calls
+            .push((entity.to_string(), id, body.clone()));
+        Ok(json!({"created": true}))
+    }
+
+    async fn record_upload_multipart(
+        &self,
+        _config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        params: &[(String, String)],
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .record_upload_multipart_calls
+            .push((entity.to_string(), id, params.to_vec()));
+        Ok(json!({"url": "https://example.test/part"}))
+    }
+
+    async fn record_upload_abort(
+        &self,
+        _config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        body: &Value,
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .record_upload_abort_calls
+            .push((entity.to_string(), id, body.clone()));
+        Ok(json!({"aborted": true}))
+    }
+
+    async fn field_upload_complete(
+        &self,
+        _config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+        file_name: &str,
+        body: &Value,
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .field_upload_complete_calls
+            .push((
+                entity.to_string(),
+                id,
+                field_name.to_string(),
+                file_name.to_string(),
+                body.clone(),
+            ));
+        Ok(json!({"created": true}))
+    }
+
+    async fn field_upload_multipart(
+        &self,
+        _config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+        params: &[(String, String)],
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .field_upload_multipart_calls
+            .push((
+                entity.to_string(),
+                id,
+                field_name.to_string(),
+                params.to_vec(),
+            ));
+        Ok(json!({"url": "https://example.test/part"}))
+    }
+
+    async fn field_upload_abort(
+        &self,
+        _config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+        body: &Value,
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .field_upload_abort_calls
+            .push((entity.to_string(), id, field_name.to_string(), body.clone()));
+        Ok(json!({"aborted": true}))
+    }
+
     async fn export_page(
         &self,
         _config: &ConnectionSettings,
@@ -1468,6 +1667,145 @@ impl ShotgridTransport for FindOneTransport {
         Err(AppError::not_implemented("subscription_user_assign"))
     }
 
+    async fn identity_scopes(&self, _config: &ConnectionSettings) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn entity_field_read(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn preferences_custom_entity_config_read(
+        &self,
+        _config: &ConnectionSettings,
+        _entity_type: &str,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn preferences_custom_entity_configure(
+        &self,
+        _config: &ConnectionSettings,
+        _entity_type: &str,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn preferences_custom_entity_activate(
+        &self,
+        _config: &ConnectionSettings,
+        _entity_type: &str,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn record_upload_url(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _file_name: &str,
+        _multipart: bool,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn record_upload_complete(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn record_upload_multipart(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn record_upload_abort(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn field_upload_complete(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _file_name: &str,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn field_upload_multipart(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn field_upload_abort(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
     async fn export_page(
         &self,
         _config: &ConnectionSettings,
@@ -2099,6 +2437,145 @@ impl ShotgridTransport for NoteThreadsNotFoundTransport {
         _body: &Value,
     ) -> Result<Value> {
         Err(AppError::not_implemented("subscription_user_assign"))
+    }
+
+    async fn identity_scopes(&self, _config: &ConnectionSettings) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn entity_field_read(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn preferences_custom_entity_config_read(
+        &self,
+        _config: &ConnectionSettings,
+        _entity_type: &str,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn preferences_custom_entity_configure(
+        &self,
+        _config: &ConnectionSettings,
+        _entity_type: &str,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn preferences_custom_entity_activate(
+        &self,
+        _config: &ConnectionSettings,
+        _entity_type: &str,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn record_upload_url(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _file_name: &str,
+        _multipart: bool,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn record_upload_complete(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn record_upload_multipart(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn record_upload_abort(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn field_upload_complete(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _file_name: &str,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn field_upload_multipart(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn field_upload_abort(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
     }
 
     async fn export_page(
@@ -2744,6 +3221,145 @@ impl ShotgridTransport for SlowGetTransport {
         _body: &Value,
     ) -> Result<Value> {
         Err(AppError::not_implemented("subscription_user_assign"))
+    }
+
+    async fn identity_scopes(&self, _config: &ConnectionSettings) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn entity_field_read(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn preferences_custom_entity_config_read(
+        &self,
+        _config: &ConnectionSettings,
+        _entity_type: &str,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn preferences_custom_entity_configure(
+        &self,
+        _config: &ConnectionSettings,
+        _entity_type: &str,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn preferences_custom_entity_activate(
+        &self,
+        _config: &ConnectionSettings,
+        _entity_type: &str,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn record_upload_url(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _file_name: &str,
+        _multipart: bool,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn record_upload_complete(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn record_upload_multipart(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn record_upload_abort(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn field_upload_complete(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _file_name: &str,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn field_upload_multipart(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn field_upload_abort(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
     }
 
     async fn export_page(
@@ -5258,6 +5874,171 @@ async fn subscription_user_assign_rejects_non_string_subscription() {
         .expect_err("non-string subscription is rejected");
 
     assert_eq!(error.envelope().code, "INVALID_INPUT");
+}
+
+#[tokio::test]
+async fn identity_scopes_delegates_to_transport() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+
+    let result = app
+        .identity_scopes(overrides())
+        .await
+        .expect("identity scopes succeeds");
+
+    assert_eq!(result[0]["login"], "script");
+    assert_eq!(transport.snapshot().identity_scopes_calls, 1);
+}
+
+#[tokio::test]
+async fn entity_field_read_delegates_to_transport() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+
+    app.entity_field_read(overrides(), "Asset", 7, "sg_uploaded_movie")
+        .await
+        .expect("field read succeeds");
+
+    assert_eq!(
+        transport.snapshot().entity_field_read_calls,
+        vec![("Asset".to_string(), 7, "sg_uploaded_movie".to_string())]
+    );
+}
+
+#[tokio::test]
+async fn entity_field_read_rejects_empty_field_name() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+
+    let error = app
+        .entity_field_read(overrides(), "Asset", 7, "  ")
+        .await
+        .expect_err("empty field name is rejected");
+    assert!(error.to_string().contains("field_name"));
+    assert!(transport.snapshot().entity_field_read_calls.is_empty());
+}
+
+#[tokio::test]
+async fn custom_entity_preferences_delegate_to_transport() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+    let overrides = overrides();
+
+    app.preferences_custom_entity_config(overrides.clone(), "CustomEntity01")
+        .await
+        .expect("config read succeeds");
+    app.preferences_custom_entity_configure(
+        overrides.clone(),
+        "CustomEntity01",
+        json!({"name": "Assets"}),
+    )
+    .await
+    .expect("configure succeeds");
+    app.preferences_custom_entity_activate(overrides, "CustomEntity01", json!({"enabled": true}))
+        .await
+        .expect("activate succeeds");
+
+    let state = transport.snapshot();
+    assert_eq!(state.custom_entity_config_reads, vec!["CustomEntity01"]);
+    assert_eq!(
+        state.custom_entity_configures,
+        vec![("CustomEntity01".to_string(), json!({"name": "Assets"}))]
+    );
+    assert_eq!(
+        state.custom_entity_activations,
+        vec![("CustomEntity01".to_string(), json!({"enabled": true}))]
+    );
+}
+
+#[tokio::test]
+async fn custom_entity_preferences_reject_path_delimiters() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+
+    let error = app
+        .preferences_custom_entity_config(overrides(), "Custom/Entity")
+        .await
+        .expect_err("path delimiters are rejected");
+    assert!(error.to_string().contains("entity_type"));
+    assert!(transport.snapshot().custom_entity_config_reads.is_empty());
+}
+
+#[tokio::test]
+async fn upload_family_delegates_to_transport() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+    let overrides = overrides();
+
+    app.record_upload_url(overrides.clone(), "Shot", 42, "movie.mp4", false)
+        .await
+        .expect("record url succeeds");
+    app.record_upload_complete(overrides.clone(), "Shot", 42, json!({"key": "value"}))
+        .await
+        .expect("record complete succeeds");
+    app.record_upload_multipart(
+        overrides.clone(),
+        "Shot",
+        42,
+        vec![("part_number".to_string(), "2".to_string())],
+    )
+    .await
+    .expect("record multipart succeeds");
+    app.record_upload_abort(overrides.clone(), "Shot", 42, json!({"upload_id": "abc"}))
+        .await
+        .expect("record abort succeeds");
+    app.field_upload_complete(
+        overrides.clone(),
+        "Asset",
+        7,
+        "sg_uploaded_movie",
+        "clip.mov",
+        json!({"key": "value"}),
+    )
+    .await
+    .expect("field complete succeeds");
+    app.field_upload_multipart(
+        overrides.clone(),
+        "Asset",
+        7,
+        "sg_uploaded_movie",
+        vec![("upload_id".to_string(), "abc".to_string())],
+    )
+    .await
+    .expect("field multipart succeeds");
+    app.field_upload_abort(
+        overrides,
+        "Asset",
+        7,
+        "sg_uploaded_movie",
+        json!({"upload_id": "abc"}),
+    )
+    .await
+    .expect("field abort succeeds");
+
+    let state = transport.snapshot();
+    assert_eq!(
+        state.record_upload_url_calls,
+        vec![("Shot".to_string(), 42, "movie.mp4".to_string(), false)]
+    );
+    assert_eq!(
+        state.record_upload_complete_calls,
+        vec![("Shot".to_string(), 42, json!({"key": "value"}))]
+    );
+    assert_eq!(
+        state.record_upload_multipart_calls,
+        vec![(
+            "Shot".to_string(),
+            42,
+            vec![("part_number".to_string(), "2".to_string())]
+        )]
+    );
+    assert_eq!(
+        state.record_upload_abort_calls,
+        vec![("Shot".to_string(), 42, json!({"upload_id": "abc"}))]
+    );
+    assert_eq!(state.field_upload_complete_calls.len(), 1);
+    assert_eq!(state.field_upload_multipart_calls.len(), 1);
+    assert_eq!(state.field_upload_abort_calls.len(), 1);
 }
 
 // ---------------------------------------------------------------------------
