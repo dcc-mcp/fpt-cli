@@ -129,7 +129,13 @@ fn normalize_summary_fields(summary_fields: Value) -> Result<Value> {
         .iter()
         .enumerate()
         .map(|(index, field)| {
-            normalize_named_object(field, index, "summary_fields", &["field", "type"])
+            normalize_named_object(
+                field,
+                index,
+                "summary_fields",
+                &["field", "type"],
+                &["field", "type"],
+            )
         })
         .collect::<Result<Vec<_>>>()?;
 
@@ -149,7 +155,13 @@ fn normalize_grouping(grouping: Value) -> Result<Value> {
         .iter()
         .enumerate()
         .map(|(index, group)| {
-            normalize_named_object(group, index, "grouping", &["field", "type", "direction"])
+            normalize_named_object(
+                group,
+                index,
+                "grouping",
+                &["field", "type"],
+                &["field", "type", "direction"],
+            )
         })
         .collect::<Result<Vec<_>>>()?;
 
@@ -160,6 +172,7 @@ fn normalize_named_object(
     value: &Value,
     index: usize,
     field_name: &str,
+    required_keys: &[&str],
     allowed_keys: &[&str],
 ) -> Result<Value> {
     let object = value.as_object().ok_or_else(|| {
@@ -169,8 +182,8 @@ fn normalize_named_object(
             .with_expected_shape("a JSON object")
     })?;
 
-    for key in allowed_keys {
-        if !object.contains_key(*key) && *key != "direction" {
+    for key in required_keys {
+        if !object.contains_key(*key) {
             return Err(AppError::invalid_input(format!(
                 "`{field_name}[{index}]` requires a `{key}` field"
             ))

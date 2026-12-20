@@ -4754,7 +4754,16 @@ async fn schedule_work_day_rules_create_rejects_non_object() {
         .schedule_work_day_rules_create(overrides(), body)
         .await
         .expect_err("non-object should be rejected");
-    assert_eq!(err.envelope().code, "INVALID_INPUT");
+    let envelope = err.envelope();
+    assert_eq!(envelope.code, "INVALID_INPUT");
+    assert_eq!(
+        envelope
+            .details
+            .as_ref()
+            .and_then(|details| details.get("operation"))
+            .and_then(Value::as_str),
+        Some("schedule_work_day_rules_create")
+    );
 }
 
 // ---------------------------------------------------------------

@@ -323,7 +323,7 @@ where
                                 "message": format!("upsert key field `{key}` is missing from item {}", index + 1),
                             },
                         });
-                        write_checkpoint(checkpoint_writer, &result);
+                        write_checkpoint(checkpoint_writer.as_ref(), &result);
                         return result;
                     };
 
@@ -344,7 +344,7 @@ where
                                 &error,
                                 &[("action", json!("error")), ("request", body)],
                             );
-                            write_checkpoint(checkpoint_writer, &result);
+                            write_checkpoint(checkpoint_writer.as_ref(), &result);
                             return result;
                         }
                     };
@@ -365,7 +365,7 @@ where
                                 &error,
                                 &[("action", json!("error")), ("request", body)],
                             );
-                            write_checkpoint(checkpoint_writer, &result);
+                            write_checkpoint(checkpoint_writer.as_ref(), &result);
                             return result;
                         }
                     };
@@ -466,7 +466,7 @@ where
                         }
                     };
 
-                    write_checkpoint(checkpoint_writer, &result);
+                    write_checkpoint(checkpoint_writer.as_ref(), &result);
                     result
                 }
             })
@@ -476,10 +476,7 @@ where
         sort_batch_results(&mut results);
         let elapsed = elapsed_ms(started_at);
 
-        let failure_count = results
-            .iter()
-            .filter(|item| item.get("ok").and_then(Value::as_bool) != Some(true))
-            .count();
+        let failure_count = count_failures(&results);
         let success_count = results.len().saturating_sub(failure_count);
         let created_count = count_by_action(&results, "created");
         let updated_count = count_by_action(&results, "updated");
@@ -657,45 +654,8 @@ where
         input: Value,
     ) -> Result<Value> {
         let requests = parse_batch_summarize_input(input)?;
-        let config = ConnectionSettings::resolve(overrides)?;
-        let transport = &self.transport;
-        let config = &config;
-        let started_at = Instant::now();
-        let mut results = stream::iter(requests.into_iter().enumerate())
-            .map(|(index, request)| async move {
-                let entity = request
-                    .get("entity")
-                    .and_then(Value::as_str)
-                    .unwrap_or("unknown")
-                    .to_string();
-                let payload = request.get("payload").cloned().unwrap_or(json!({}));
-                match transport.entity_summarize(config, &entity, &payload).await {
-                    Ok(response) => batch_result_ok(
-                        index,
-                        &[
-                            ("entity", json!(entity)),
-                            ("request", request),
-                            ("response", response),
-                        ],
-                    ),
-                    Err(error) => batch_result_err(
-                        index,
-                        &error,
-                        &[("entity", json!(entity)), ("request", request)],
-                    ),
-                }
-            })
-            .buffer_unordered(batch_concurrency_limit())
-            .collect::<Vec<_>>()
-            .await;
-        sort_batch_results(&mut results);
-
-        Ok(batch_response_with_stats(
-            "entity.batch.summarize",
-            "_multi",
-            &results,
-            elapsed_ms(started_at),
-        ))
+        self.entity_batch_summarize_requests(overrides, requests, "entity.batch.summarize")
+            .await
     }
 
     pub async fn entity_batch_count(
@@ -704,6 +664,22 @@ where
         input: Value,
     ) -> Result<Value> {
         let requests = parse_batch_count_input(input)?;
+        self.entity_batch_summarize_requests(overrides, requests, "entity.batch.count")
+            .await
+    }
+
+    /// Run a batch of `entity_summarize` transport calls concurrently and wrap
+    /// the per-item results in the standard batch response envelope.
+    ///
+    /// Shared by `entity.batch.summarize` and `entity.batch.count`, which both
+    /// issue one summarize call per request item and differ only in how their
+    /// input is parsed and which operation name is reported.
+    async fn entity_batch_summarize_requests(
+        &self,
+        overrides: ConnectionOverrides,
+        requests: Vec<Value>,
+        operation: &str,
+    ) -> Result<Value> {
         let config = ConnectionSettings::resolve(overrides)?;
         let transport = &self.transport;
         let config = &config;
@@ -738,7 +714,7 @@ where
         sort_batch_results(&mut results);
 
         Ok(batch_response_with_stats(
-            "entity.batch.count",
+            operation,
             "_multi",
             &results,
             elapsed_ms(started_at),
@@ -769,13 +745,7 @@ where
 /// fields.  This avoids scattering identical `json!({...})` templates
 /// across every batch method.
 fn batch_result_ok(index: usize, extras: &[(&str, Value)]) -> Value {
-    let mut map = serde_json::Map::with_capacity(3 + extras.len());
-    map.insert("index".to_string(), json!(index));
-    map.insert("ok".to_string(), json!(true));
-    for &(key, ref value) in extras {
-        map.insert(key.to_string(), value.clone());
-    }
-    Value::Object(map)
+    Value::Object(batch_result_entry(index, true, extras))
 }
 
 /// Build a single failed batch result entry.
@@ -783,17 +753,27 @@ fn batch_result_ok(index: usize, extras: &[(&str, Value)]) -> Value {
 /// Works like [`batch_result_ok`] but sets `"ok": false` and includes the
 /// serialised error envelope under the `"error"` key.
 fn batch_result_err(index: usize, error: &AppError, extras: &[(&str, Value)]) -> Value {
-    let mut map = serde_json::Map::with_capacity(4 + extras.len());
-    map.insert("index".to_string(), json!(index));
-    map.insert("ok".to_string(), json!(false));
-    for &(key, ref value) in extras {
-        map.insert(key.to_string(), value.clone());
-    }
+    let mut map = batch_result_entry(index, false, extras);
     map.insert(
         "error".to_string(),
         serde_json::to_value(error.envelope()).unwrap_or(json!({"code": "INTERNAL_ERROR"})),
     );
     Value::Object(map)
+}
+
+/// Build the shared `index` / `ok` / extras map used by batch result entries.
+fn batch_result_entry(
+    index: usize,
+    ok: bool,
+    extras: &[(&str, Value)],
+) -> serde_json::Map<String, Value> {
+    let mut map = serde_json::Map::with_capacity(2 + extras.len());
+    map.insert("index".to_string(), json!(index));
+    map.insert("ok".to_string(), json!(ok));
+    for &(key, ref value) in extras {
+        map.insert(key.to_string(), value.clone());
+    }
+    map
 }
 
 /// Build a batch response that includes execution statistics.
@@ -805,10 +785,7 @@ fn batch_response_with_stats(
     results: &[Value],
     elapsed_ms: u64,
 ) -> Value {
-    let failure_count = results
-        .iter()
-        .filter(|item| item.get("ok").and_then(Value::as_bool) != Some(true))
-        .count();
+    let failure_count = count_failures(results);
     let success_count = results.len().saturating_sub(failure_count);
     let total = results.len();
     let throughput_eps = if elapsed_ms > 0 {
@@ -1105,6 +1082,14 @@ fn u64_list(values: &[Value], field_name: &str) -> Result<Vec<u64>> {
         .collect()
 }
 
+/// Count batch result entries whose `"ok"` flag is not `true`.
+fn count_failures(results: &[Value]) -> usize {
+    results
+        .iter()
+        .filter(|item| item.get("ok").and_then(Value::as_bool) != Some(true))
+        .count()
+}
+
 /// Count batch result items that match a specific `"action"` string value.
 fn count_by_action(results: &[Value], action: &str) -> usize {
     results
@@ -1198,7 +1183,7 @@ fn open_checkpoint_writer(path: &str, resume: bool) -> Result<File> {
 /// this is a no-op.  Write errors are silently ignored because losing a
 /// checkpoint line is acceptable — the item will simply be re-processed on
 /// the next resume.
-fn write_checkpoint(writer: &Option<std::sync::Mutex<File>>, result: &Value) {
+fn write_checkpoint(writer: Option<&std::sync::Mutex<File>>, result: &Value) {
     if let Some(mutex) = writer
         && let Ok(mut file) = mutex.lock()
         // serde_json::to_string won't fail for Value

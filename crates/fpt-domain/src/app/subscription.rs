@@ -59,7 +59,7 @@ fn validate_subscription_assignments(body: &Value) -> Result<()> {
     }
 
     for (user_id, subscription) in object {
-        if user_id.trim().is_empty() || !user_id.chars().all(|ch| ch.is_ascii_digit()) {
+        if user_id.is_empty() || !user_id.chars().all(|ch| ch.is_ascii_digit()) {
             return Err(AppError::invalid_input(
                 "subscription assign keys must be numeric user ids",
             )
@@ -69,8 +69,7 @@ fn validate_subscription_assignments(body: &Value) -> Result<()> {
             .with_expected_shape("a positive integer user id as a JSON object key"));
         }
 
-        let is_string = subscription.as_str().is_some_and(|value| !value.is_empty());
-        if !is_string {
+        if subscription.as_str().is_none_or(str::is_empty) {
             return Err(AppError::invalid_input(
                 "subscription assign values must be non-empty subscription names",
             )

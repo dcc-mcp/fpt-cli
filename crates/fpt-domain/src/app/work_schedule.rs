@@ -42,16 +42,20 @@ fn normalize_work_schedule_input(input: Value) -> Result<Value> {
 
     require_non_empty_string(&object, "start_date")?;
     require_non_empty_string(&object, "end_date")?;
+    validate_optional_entity_links(&object)?;
 
+    Ok(Value::Object(object))
+}
+
+/// Validate the optional `project` and `user` entity-link fields when present.
+fn validate_optional_entity_links(object: &serde_json::Map<String, Value>) -> Result<()> {
     if let Some(project) = object.get("project") {
         validate_entity_link(project, "project", "Project")?;
     }
-
     if let Some(user) = object.get("user") {
         validate_entity_link(user, "user", "HumanUser")?;
     }
-
-    Ok(Value::Object(object))
+    Ok(())
 }
 
 fn require_non_empty_string(
@@ -158,13 +162,7 @@ fn normalize_work_schedule_update_input(input: Value) -> Result<Value> {
                 .with_expected_shape("a boolean value (true or false)")
         })?;
 
-    if let Some(project) = object.get("project") {
-        validate_entity_link(project, "project", "Project")?;
-    }
-
-    if let Some(user) = object.get("user") {
-        validate_entity_link(user, "user", "HumanUser")?;
-    }
+    validate_optional_entity_links(&object)?;
 
     Ok(Value::Object(object))
 }

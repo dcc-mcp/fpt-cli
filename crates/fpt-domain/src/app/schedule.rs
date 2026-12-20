@@ -29,7 +29,7 @@ where
         rule_id: u64,
         body: Value,
     ) -> Result<Value> {
-        validate_work_day_rule_body(&body)?;
+        validate_work_day_rule_body(&body, "schedule_work_day_rules_update")?;
         let config = ConnectionSettings::resolve(overrides)?;
         self.transport
             .schedule_work_day_rules_update(&config, rule_id, &body)
@@ -41,7 +41,7 @@ where
         overrides: ConnectionOverrides,
         body: Value,
     ) -> Result<Value> {
-        validate_work_day_rule_body(&body)?;
+        validate_work_day_rule_body(&body, "schedule_work_day_rules_create")?;
         let config = ConnectionSettings::resolve(overrides)?;
         self.transport
             .schedule_work_day_rules_create(&config, &body)
@@ -71,11 +71,11 @@ where
     }
 }
 
-fn validate_work_day_rule_body(body: &Value) -> Result<()> {
+fn validate_work_day_rule_body(body: &Value, operation: &str) -> Result<()> {
     body.as_object()
         .ok_or_else(|| {
-            AppError::invalid_input("work day rule update body must be a JSON object")
-                .with_operation("schedule_work_day_rules_update")
+            AppError::invalid_input("work day rule body must be a JSON object")
+                .with_operation(operation)
                 .with_expected_shape(
                     "a JSON object containing work day rule fields such as `date`, `description`, or `is_working`",
                 )

@@ -206,6 +206,23 @@ fn config_clear_fields_does_not_panic() {
 }
 
 #[test]
+fn config_clear_all_recovers_from_invalid_config_file() {
+    let temp_dir = tempfile::tempdir().expect("temp dir");
+    let config_path = temp_dir.path().join("config.json");
+    std::fs::write(&config_path, "{ not valid json").expect("write invalid config");
+
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command
+        .env("FPT_CONFIG_PATH", &config_path)
+        .args(["config", "clear", "--all", "--output", "json"]);
+
+    command
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("\"command\":\"config.clear\""));
+}
+
+#[test]
 fn config_clear_no_args_returns_error() {
     let mut command = Command::cargo_bin("fpt").expect("binary exists");
     command.args(["config", "clear", "--output", "json"]);

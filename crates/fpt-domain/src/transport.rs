@@ -548,18 +548,15 @@ impl RestTransport {
     }
 
     fn build_url(
-        &self,
         config: &ConnectionSettings,
         path: &str,
         query: &[(String, String)],
     ) -> Result<Url> {
         let mut url = Url::parse(&format!("{}/api/{}/", config.site, config.api_version))
             .map_err(|error| {
-                AppError::invalid_input(format!("invalid ShotGrid site URL: {error}"))
-                    .with_operation("build_rest_url")
-                    .with_invalid_field("site")
-                    .with_received_value(&config.site)
-                    .with_hint("Provide a valid ShotGrid base URL, for example `https://example.shotgrid.autodesk.com`.")
+                invalid_site_url_error(&config.site, "build_rest_url", error).with_hint(
+                    "Provide a valid ShotGrid base URL, for example `https://example.shotgrid.autodesk.com`.",
+                )
             })?;
         url = url.join(path.trim_start_matches('/')).map_err(|error| {
             AppError::internal(format!("could not build REST URL `{path}`: {error}"))
@@ -577,14 +574,12 @@ impl RestTransport {
         Ok(url)
     }
 
-    fn build_rpc_url(&self, site: &str) -> Result<Url> {
+    fn build_rpc_url(site: &str) -> Result<Url> {
         let normalized_site = site.trim_end_matches('/');
         let mut url = Url::parse(&format!("{normalized_site}/")).map_err(|error| {
-            AppError::invalid_input(format!("invalid ShotGrid site URL: {error}"))
-                .with_operation("build_rpc_url")
-                .with_invalid_field("site")
-                .with_received_value(site)
-                .with_hint("Provide a valid ShotGrid base URL, for example `https://example.shotgrid.autodesk.com`.")
+            invalid_site_url_error(site, "build_rpc_url", error).with_hint(
+                "Provide a valid ShotGrid base URL, for example `https://example.shotgrid.autodesk.com`.",
+            )
         })?;
         url = url.join("api3/json").map_err(|error| {
             AppError::internal(format!("could not build RPC URL: {error}"))
@@ -646,7 +641,7 @@ impl RestTransport {
         config: &ConnectionSettings,
     ) -> Result<Option<AccessTokenPayload>> {
         let cache = self.token_cache.lock().map_err(|_| {
-            AppError::internal("token cache is poisoned").with_operation("read_token_cache")
+            AppError::internal(TOKEN_CACHE_POISONED).with_operation("read_token_cache")
         })?;
         let Some(cached) = cache.as_ref() else {
             return Ok(None);
@@ -756,7 +751,7 @@ impl RestTransport {
             return Ok(None);
         };
 
-        let url = self.build_url(config, "auth/access_token", &[])?;
+        let url = Self::build_url(config, "auth/access_token", &[])?;
         let form: Vec<(&str, &str)> = vec![
             ("grant_type", "refresh_token"),
             ("refresh_token", &refresh_token),
@@ -819,7 +814,7 @@ impl RestTransport {
         config: &ConnectionSettings,
         debug: bool,
     ) -> Result<AccessTokenPayload> {
-        let url = self.build_url(config, "auth/access_token", &[])?;
+        let url = Self::build_url(config, "auth/access_token", &[])?;
 
         let mut form: Vec<(&str, &str)> = Vec::new();
         match &config.credentials {
@@ -956,7 +951,7 @@ impl RestTransport {
         loop {
             attempt += 1;
             let token = self.access_token_response(config).await?;
-            let url = self.build_url(config, path, query)?;
+            let url = Self::build_url(config, path, query)?;
             let mut request = self
                 .client
                 .request(method.clone(), url)
@@ -1010,7 +1005,7 @@ impl RestTransport {
         loop {
             attempt += 1;
             let token = self.access_token_response(config).await?;
-            let url = self.build_url(config, path, query)?;
+            let url = Self::build_url(config, path, query)?;
 
             let response = self
                 .client
@@ -1078,7 +1073,7 @@ impl RestTransport {
         method_name: &str,
         params: Vec<Value>,
     ) -> Result<Value> {
-        let url = self.build_rpc_url(site)?;
+        let url = Self::build_rpc_url(site)?;
         let body = json!({
             "method_name": method_name,
             "params": params,
@@ -1861,12 +1856,8 @@ impl ShotgridTransport for RestTransport {
     async fn rest_api_version(&self, site: &str, api_version: &str) -> Result<Value> {
         let normalized_site = site.trim_end_matches('/');
         let url_str = format!("{normalized_site}/api/{api_version}/");
-        let url = Url::parse(&url_str).map_err(|error| {
-            AppError::invalid_input(format!("invalid ShotGrid site URL: {error}"))
-                .with_operation("rest_api_version")
-                .with_invalid_field("site")
-                .with_received_value(site)
-        })?;
+        let url = Url::parse(&url_str)
+            .map_err(|error| invalid_site_url_error(site, "rest_api_version", error))?;
 
         let response = self
             .client
@@ -1890,12 +1881,8 @@ impl ShotgridTransport for RestTransport {
     async fn openapi_spec(&self, site: &str, api_version: &str, format: &str) -> Result<Value> {
         let normalized_site = site.trim_end_matches('/');
         let url_str = format!("{normalized_site}/api/{api_version}/spec.{format}");
-        let url = Url::parse(&url_str).map_err(|error| {
-            AppError::invalid_input(format!("invalid ShotGrid site URL: {error}"))
-                .with_operation("openapi_spec")
-                .with_invalid_field("site")
-                .with_received_value(site)
-        })?;
+        let url = Url::parse(&url_str)
+            .map_err(|error| invalid_site_url_error(site, "openapi_spec", error))?;
 
         let accept = match format {
             "yaml" | "yml" => "application/x-yaml",
@@ -2090,6 +2077,16 @@ impl ShotgridTransport for RestTransport {
     }
 }
 
+/// Build the structured validation error returned when a site URL cannot be
+/// parsed.  Shared by every URL-building entry point so the error envelope
+/// stays consistent across REST, RPC, and unauthenticated endpoints.
+fn invalid_site_url_error(site: &str, operation: &str, error: url::ParseError) -> AppError {
+    AppError::invalid_input(format!("invalid ShotGrid site URL: {error}"))
+        .with_operation(operation)
+        .with_invalid_field("site")
+        .with_received_value(site)
+}
+
 /// Build the query parameters used by the schema revive endpoints.
 fn revive_query() -> Vec<(String, String)> {
     vec![("revive".to_string(), "true".to_string())]
@@ -2102,6 +2099,7 @@ fn revive_query() -> Vec<(String, String)> {
 /// The conversion handles CamelCase word boundaries, digit transitions, hyphens
 /// and spaces.  If the resulting string does not already end with `'s'`, one is
 /// appended to form the plural.
+#[must_use]
 pub fn entity_collection_path(entity: &str) -> String {
     let entity = entity.trim();
     let chars: Vec<char> = entity.chars().collect();
@@ -2163,14 +2161,25 @@ fn entity_instance_path(entity: &str, id: u64) -> String {
     format!("entity/{}/{}", entity_collection_path(entity), id)
 }
 
+/// Absolute REST path for an entity collection, e.g. `/api/v1.1/entity/shots`.
+fn entity_collection_api_path(api_version: &str, entity: &str) -> String {
+    format!(
+        "/api/{api_version}/entity/{}",
+        entity_collection_path(entity)
+    )
+}
+
+/// Absolute REST path for a single entity instance,
+/// e.g. `/api/v1.1/entity/shots/42`.
+fn entity_instance_api_path(api_version: &str, entity: &str, id: u64) -> String {
+    format!("{}/{id}", entity_collection_api_path(api_version, entity))
+}
+
 pub(crate) fn plan_entity_create(api_version: &str, entity: &str, body: Value) -> RequestPlan {
     RequestPlan {
         transport: TRANSPORT_REST,
         method: "POST",
-        path: format!(
-            "/api/{api_version}/entity/{}",
-            entity_collection_path(entity)
-        ),
+        path: entity_collection_api_path(api_version, entity),
         risk: RiskLevel::Write,
         query: Vec::new(),
         body: Some(body),
@@ -2187,11 +2196,7 @@ pub(crate) fn plan_entity_update(
     RequestPlan {
         transport: TRANSPORT_REST,
         method: "PUT",
-        path: format!(
-            "/api/{api_version}/entity/{}/{}",
-            entity_collection_path(entity),
-            id
-        ),
+        path: entity_instance_api_path(api_version, entity, id),
         risk: RiskLevel::Write,
         query: Vec::new(),
         body: Some(body),
@@ -2203,11 +2208,7 @@ pub(crate) fn plan_entity_delete(api_version: &str, entity: &str, id: u64) -> Re
     RequestPlan {
         transport: TRANSPORT_REST,
         method: "DELETE",
-        path: format!(
-            "/api/{api_version}/entity/{}/{}",
-            entity_collection_path(entity),
-            id
-        ),
+        path: entity_instance_api_path(api_version, entity, id),
         risk: RiskLevel::Destructive,
         query: Vec::new(),
         body: None,
@@ -2222,13 +2223,9 @@ pub(crate) fn plan_entity_revive(api_version: &str, entity: &str, id: u64) -> Re
     RequestPlan {
         transport: TRANSPORT_REST,
         method: "POST",
-        path: format!(
-            "/api/{api_version}/entity/{}/{}",
-            entity_collection_path(entity),
-            id
-        ),
+        path: entity_instance_api_path(api_version, entity, id),
         risk: RiskLevel::Write,
-        query: vec![("revive".to_string(), "true".to_string())],
+        query: revive_query(),
         body: None,
         notes: vec![DRY_RUN_NOTE],
     }
