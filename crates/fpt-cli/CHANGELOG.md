@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.34](https://github.com/dcc-mcp/fpt-cli/compare/v0.2.33...v0.2.34) (2026-12-20)
+
+
+### Bug Fixes
+
+* harden config clear and remove duplicated code paths ([#176](https://github.com/dcc-mcp/fpt-cli/issues/176)) ([34631d2](https://github.com/dcc-mcp/fpt-cli/commit/34631d20295972fccb32017a06af2edb4053dcf6))
+
+
+### Miscellaneous Chores
+
+* add NOTICE and trademark policy ([62e8470](https://github.com/dcc-mcp/fpt-cli/commit/62e8470564d2bce95a63a22008f234a87ff15c78))
+
 ## [0.2.33](https://github.com/dcc-mcp/fpt-cli/compare/v0.2.32...v0.2.33) (2026-12-15)
 
 
