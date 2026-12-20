@@ -520,6 +520,34 @@ pub trait ShotgridTransport {
         config: &ConnectionSettings,
         body: &Value,
     ) -> Result<Value>;
+
+    /// Export a ShotGrid page to a file via
+    /// `GET /api/{ver}/exports/page/{page_id}.{format}`.
+    async fn export_page(
+        &self,
+        config: &ConnectionSettings,
+        page_id: u64,
+        format: &str,
+    ) -> Result<Value>;
+
+    /// Export a ShotGrid page with a named layout via
+    /// `GET /api/{ver}/exports/page/{page_id}/{layout_name}.{format}`.
+    async fn export_page_layout(
+        &self,
+        config: &ConnectionSettings,
+        page_id: u64,
+        layout_name: &str,
+        format: &str,
+    ) -> Result<Value>;
+
+    /// Fetch attachment transcoding metadata via
+    /// `POST /api/{ver}/transcode/attachment_metadata/{record_id}`.
+    async fn transcode_metadata(
+        &self,
+        config: &ConnectionSettings,
+        record_id: u64,
+        body: &Value,
+    ) -> Result<Value>;
 }
 
 #[derive(Debug, Clone)]
@@ -1671,7 +1699,7 @@ impl ShotgridTransport for RestTransport {
     }
 
     async fn preferences_update(&self, config: &ConnectionSettings, body: &Value) -> Result<Value> {
-        self.authorized_json_request(config, Method::PUT, "preferences", &[], Some(body))
+        self.authorized_json_request(config, Method::PUT, "preferences/update", &[], Some(body))
             .await
     }
 
@@ -2074,6 +2102,40 @@ impl ShotgridTransport for RestTransport {
             Some(body),
         )
         .await
+    }
+
+    async fn export_page(
+        &self,
+        config: &ConnectionSettings,
+        page_id: u64,
+        format: &str,
+    ) -> Result<Value> {
+        let path = format!("exports/page/{page_id}.{format}");
+        self.authorized_json_request(config, Method::GET, &path, &[], None)
+            .await
+    }
+
+    async fn export_page_layout(
+        &self,
+        config: &ConnectionSettings,
+        page_id: u64,
+        layout_name: &str,
+        format: &str,
+    ) -> Result<Value> {
+        let path = format!("exports/page/{page_id}/{layout_name}.{format}");
+        self.authorized_json_request(config, Method::GET, &path, &[], None)
+            .await
+    }
+
+    async fn transcode_metadata(
+        &self,
+        config: &ConnectionSettings,
+        record_id: u64,
+        body: &Value,
+    ) -> Result<Value> {
+        let path = format!("transcode/attachment_metadata/{record_id}");
+        self.authorized_json_request(config, Method::POST, &path, &[], Some(body))
+            .await
     }
 }
 

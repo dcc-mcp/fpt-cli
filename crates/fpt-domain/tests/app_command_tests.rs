@@ -824,6 +824,34 @@ impl ShotgridTransport for RecordingTransport {
             .push(body.clone());
         Ok(json!({"data": {"updated": 1}}))
     }
+
+    async fn export_page(
+        &self,
+        _config: &ConnectionSettings,
+        page_id: u64,
+        format: &str,
+    ) -> Result<Value> {
+        Ok(json!({"page_id": page_id, "format": format, "data": "exported"}))
+    }
+
+    async fn export_page_layout(
+        &self,
+        _config: &ConnectionSettings,
+        page_id: u64,
+        layout_name: &str,
+        format: &str,
+    ) -> Result<Value> {
+        Ok(json!({"page_id": page_id, "layout_name": layout_name, "format": format, "data": "exported"}))
+    }
+
+    async fn transcode_metadata(
+        &self,
+        _config: &ConnectionSettings,
+        record_id: u64,
+        body: &Value,
+    ) -> Result<Value> {
+        Ok(json!({"record_id": record_id, "body": body, "status": "queued"}))
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -1437,6 +1465,34 @@ impl ShotgridTransport for FindOneTransport {
     ) -> Result<Value> {
         Err(AppError::not_implemented("subscription_user_assign"))
     }
+
+    async fn export_page(
+        &self,
+        _config: &ConnectionSettings,
+        _page_id: u64,
+        _format: &str,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("export_page"))
+    }
+
+    async fn export_page_layout(
+        &self,
+        _config: &ConnectionSettings,
+        _page_id: u64,
+        _layout_name: &str,
+        _format: &str,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("export_page_layout"))
+    }
+
+    async fn transcode_metadata(
+        &self,
+        _config: &ConnectionSettings,
+        _record_id: u64,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("transcode_metadata"))
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -2041,6 +2097,34 @@ impl ShotgridTransport for NoteThreadsNotFoundTransport {
         _body: &Value,
     ) -> Result<Value> {
         Err(AppError::not_implemented("subscription_user_assign"))
+    }
+
+    async fn export_page(
+        &self,
+        _config: &ConnectionSettings,
+        _page_id: u64,
+        _format: &str,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("export_page"))
+    }
+
+    async fn export_page_layout(
+        &self,
+        _config: &ConnectionSettings,
+        _page_id: u64,
+        _layout_name: &str,
+        _format: &str,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("export_page_layout"))
+    }
+
+    async fn transcode_metadata(
+        &self,
+        _config: &ConnectionSettings,
+        _record_id: u64,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("transcode_metadata"))
     }
 }
 
@@ -2658,6 +2742,34 @@ impl ShotgridTransport for SlowGetTransport {
         _body: &Value,
     ) -> Result<Value> {
         Err(AppError::not_implemented("subscription_user_assign"))
+    }
+
+    async fn export_page(
+        &self,
+        _config: &ConnectionSettings,
+        _page_id: u64,
+        _format: &str,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("export_page"))
+    }
+
+    async fn export_page_layout(
+        &self,
+        _config: &ConnectionSettings,
+        _page_id: u64,
+        _layout_name: &str,
+        _format: &str,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("export_page_layout"))
+    }
+
+    async fn transcode_metadata(
+        &self,
+        _config: &ConnectionSettings,
+        _record_id: u64,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("transcode_metadata"))
     }
 }
 

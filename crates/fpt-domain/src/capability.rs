@@ -2,6 +2,7 @@ mod activity;
 mod auth;
 mod core;
 mod entity;
+mod export;
 mod follow;
 mod hierarchy;
 mod license;
@@ -12,6 +13,7 @@ mod schema;
 mod self_update;
 mod server;
 mod subscription;
+mod transcode;
 mod upload;
 mod user;
 mod webhook;
@@ -129,6 +131,11 @@ static COMMANDS: &[CommandSpec] = &[
     // Subscription seats
     subscription::SUBSCRIPTION_USER_LIST_SPEC,
     subscription::SUBSCRIPTION_USER_ASSIGN_SPEC,
+    // Export
+    export::EXPORT_PAGE_SPEC,
+    export::EXPORT_PAGE_LAYOUT_SPEC,
+    // Transcode
+    transcode::TRANSCODE_METADATA_SPEC,
     // Self-update & config
     self_update::SELF_UPDATE_SPEC,
     self_update::CONFIG_GET_SPEC,
