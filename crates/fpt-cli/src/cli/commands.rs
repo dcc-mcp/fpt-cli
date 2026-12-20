@@ -971,14 +971,11 @@ pub enum SubscriptionCommands {
 
 #[derive(Debug, Subcommand)]
 pub enum ExportCommands {
-    #[command(
-        name = "page",
-        about = "Export a ShotGrid page to a file (CSV, XML, etc.)"
-    )]
+    #[command(name = "page", about = "Export a ShotGrid page to a file (CSV)")]
     Page {
         #[arg(long, help = "Page record id")]
         page_id: u64,
-        #[arg(long, help = "Export format, e.g. csv or xml")]
+        #[arg(long, help = "Export format, e.g. csv")]
         format: String,
     },
     #[command(
@@ -990,7 +987,7 @@ pub enum ExportCommands {
         page_id: u64,
         #[arg(long, help = "Saved layout name")]
         layout_name: String,
-        #[arg(long, help = "Export format, e.g. csv or xml")]
+        #[arg(long, help = "Export format, e.g. csv")]
         format: String,
     },
 }

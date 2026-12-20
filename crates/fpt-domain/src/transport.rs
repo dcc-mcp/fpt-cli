@@ -1008,6 +1008,88 @@ impl RestTransport {
         }
     }
 
+    fn build_export_url(
+        &self,
+        config: &ConnectionSettings,
+        segments: &[&str],
+        resource: &str,
+    ) -> Result<Url> {
+        let mut url = self.build_url(config, "", &[])?;
+        url.path_segments_mut()
+            .map_err(|()| {
+                AppError::internal(format!("could not build REST URL `{resource}`"))
+                    .with_operation("build_export_url")
+                    .with_resource(resource)
+            })?
+            .pop_if_empty()
+            .extend(segments);
+        Ok(url)
+    }
+
+    async fn authorized_export_request(
+        &self,
+        config: &ConnectionSettings,
+        resource: &str,
+        segments: &[&str],
+        format: &str,
+    ) -> Result<Value> {
+        let debug = Self::is_debug();
+        let max_attempts = Self::max_retry_attempts();
+        let accept = if format.eq_ignore_ascii_case("csv") {
+            "text/csv, */*;q=0.8"
+        } else {
+            "*/*"
+        };
+        let mut attempt = 0u32;
+        loop {
+            attempt += 1;
+            let token = self.access_token_response(config).await?;
+            let url = self.build_export_url(config, segments, resource)?;
+            let response = self
+                .client
+                .request(Method::GET, url)
+                .header(ACCEPT, accept)
+                .bearer_auth(token.access_token)
+                .send()
+                .await
+                .map_err(|error| {
+                    AppError::network(format!("could not send the ShotGrid REST request: {error}"))
+                        .with_operation("authorized_export_request")
+                        .with_transport(TRANSPORT_REST)
+                        .with_resource(resource)
+                        .with_retryable_reason(
+                            "transient network failure while sending a REST request",
+                        )
+                        .retryable(true)
+                })?;
+
+            let status = response.status();
+            if Self::should_retry_rate_limit(status, attempt, max_attempts, debug).await {
+                continue;
+            }
+
+            if !status.is_success() {
+                return Self::parse_response(response, TRANSPORT_REST).await;
+            }
+
+            let text = response.text().await.map_err(|error| {
+                AppError::network(format!(
+                    "could not read ShotGrid {TRANSPORT_REST} export response body: {error}"
+                ))
+                .with_operation("authorized_export_request")
+                .with_transport(TRANSPORT_REST)
+                .with_resource(resource)
+                .with_retryable_reason("transient network failure while reading the response body")
+                .retryable(true)
+            })?;
+
+            return Ok(json!({
+                "format": format,
+                "content": text,
+            }));
+        }
+    }
+
     async fn authorized_search_request(
         &self,
         config: &ConnectionSettings,
@@ -2110,8 +2192,9 @@ impl ShotgridTransport for RestTransport {
         page_id: u64,
         format: &str,
     ) -> Result<Value> {
-        let path = format!("exports/page/{page_id}.{format}");
-        self.authorized_json_request(config, Method::GET, &path, &[], None)
+        let filename = format!("{page_id}.{format}");
+        let resource = format!("exports/page/{filename}");
+        self.authorized_export_request(config, &resource, &["exports", "page", &filename], format)
             .await
     }
 
@@ -2122,9 +2205,16 @@ impl ShotgridTransport for RestTransport {
         layout_name: &str,
         format: &str,
     ) -> Result<Value> {
-        let path = format!("exports/page/{page_id}/{layout_name}.{format}");
-        self.authorized_json_request(config, Method::GET, &path, &[], None)
-            .await
+        let page_id_segment = page_id.to_string();
+        let filename = format!("{layout_name}.{format}");
+        let resource = format!("exports/page/{page_id_segment}/{filename}");
+        self.authorized_export_request(
+            config,
+            &resource,
+            &["exports", "page", &page_id_segment, &filename],
+            format,
+        )
+        .await
     }
 
     async fn transcode_metadata(

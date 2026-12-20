@@ -5283,13 +5283,13 @@ async fn export_page_layout_delegates_to_transport() {
     let app = App::new(RecordingTransport::default());
 
     let result = app
-        .export_page_layout(overrides(), 99, "my_layout", "xml")
+        .export_page_layout(overrides(), 99, "my_layout", "csv")
         .await
         .expect("export_page_layout succeeds");
 
     assert_eq!(result["page_id"], 99);
     assert_eq!(result["layout_name"], "my_layout");
-    assert_eq!(result["format"], "xml");
+    assert_eq!(result["format"], "csv");
     assert_eq!(result["data"], "exported");
 }
 
