@@ -624,6 +624,7 @@ async fn entity_unfollow_deletes_user_from_followers_endpoint() {
 
     assert_eq!(auth.calls(), 1);
     assert_eq!(unfollow.calls(), 1);
+    assert_eq!(response["ok"], true);
     assert_eq!(response["status"], 204);
 }
 

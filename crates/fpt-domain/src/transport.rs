@@ -540,7 +540,7 @@ pub trait ShotgridTransport {
         format: &str,
     ) -> Result<Value>;
 
-    /// Fetch attachment transcoding metadata via
+    /// Set or update transcoding metadata for an attachment record via
     /// `POST /api/{ver}/transcode/attachment_metadata/{record_id}`.
     async fn transcode_metadata(
         &self,
