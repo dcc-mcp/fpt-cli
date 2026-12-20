@@ -208,6 +208,21 @@ pub trait ShotgridTransport {
         id: u64,
         user: &Value,
     ) -> Result<Value>;
+
+    async fn user_follow_entities(
+        &self,
+        config: &ConnectionSettings,
+        user_id: u64,
+        body: &Value,
+    ) -> Result<Value>;
+
+    async fn entity_unfollow_user(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        body: &Value,
+    ) -> Result<Value>;
     async fn note_threads(
         &self,
         config: &ConnectionSettings,
@@ -664,6 +679,28 @@ pub trait ShotgridTransport {
         id: u64,
         field_name: &str,
         body: &Value,
+    ) -> Result<Value>;
+
+    async fn schema_permission_groups(
+        &self,
+        config: &ConnectionSettings,
+        params: &[(String, String)],
+    ) -> Result<Value>;
+
+    async fn schema_permission_group_entity_permissions(
+        &self,
+        config: &ConnectionSettings,
+        code: &str,
+        entity: &str,
+        params: &[(String, String)],
+    ) -> Result<Value>;
+
+    async fn schema_permission_group_field_permissions(
+        &self,
+        config: &ConnectionSettings,
+        code: &str,
+        entity: &str,
+        params: &[(String, String)],
     ) -> Result<Value>;
 }
 
@@ -1673,6 +1710,29 @@ impl ShotgridTransport for RestTransport {
             .await
     }
 
+    async fn user_follow_entities(
+        &self,
+        config: &ConnectionSettings,
+        user_id: u64,
+        body: &Value,
+    ) -> Result<Value> {
+        let path = format!("entity/human_users/{user_id}/follow");
+        self.authorized_json_request(config, Method::POST, &path, &[], Some(body))
+            .await
+    }
+
+    async fn entity_unfollow_user(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        body: &Value,
+    ) -> Result<Value> {
+        let path = format!("{}/unfollow", entity_instance_path(entity, id));
+        self.authorized_json_request(config, Method::PUT, &path, &[], Some(body))
+            .await
+    }
+
     async fn note_threads(
         &self,
         config: &ConnectionSettings,
@@ -2514,6 +2574,45 @@ impl ShotgridTransport for RestTransport {
             field_name
         );
         self.authorized_json_request(config, Method::POST, &path, &[], Some(body))
+            .await
+    }
+
+    async fn schema_permission_groups(
+        &self,
+        config: &ConnectionSettings,
+        params: &[(String, String)],
+    ) -> Result<Value> {
+        self.authorized_json_request(
+            config,
+            Method::GET,
+            "schema/permission_groups",
+            params,
+            None,
+        )
+        .await
+    }
+
+    async fn schema_permission_group_entity_permissions(
+        &self,
+        config: &ConnectionSettings,
+        code: &str,
+        entity: &str,
+        params: &[(String, String)],
+    ) -> Result<Value> {
+        let path = format!("schema/permission_groups/{code}/entity_types/{entity}");
+        self.authorized_json_request(config, Method::GET, &path, params, None)
+            .await
+    }
+
+    async fn schema_permission_group_field_permissions(
+        &self,
+        config: &ConnectionSettings,
+        code: &str,
+        entity: &str,
+        params: &[(String, String)],
+    ) -> Result<Value> {
+        let path = format!("schema/permission_groups/{code}/entity_types/{entity}/fields");
+        self.authorized_json_request(config, Method::GET, &path, params, None)
             .await
     }
 }

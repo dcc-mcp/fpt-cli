@@ -666,3 +666,84 @@ fn upload_multipart_commands_are_registered() {
             )),
     );
 }
+
+#[test]
+fn capabilities_lists_permission_group_commands() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["capabilities", "--output", "json"]);
+
+    command.assert().success().stdout(
+        predicate::str::contains("\"schema.permission-groups\"")
+            .and(predicate::str::contains(
+                "\"schema.permission-group-entity-permissions\"",
+            ))
+            .and(predicate::str::contains(
+                "\"schema.permission-group-field-permissions\"",
+            )),
+    );
+}
+
+#[test]
+fn inspect_permission_groups_exposes_query_parameter_contract() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args([
+        "inspect",
+        "command",
+        "schema.permission-groups",
+        "--output",
+        "json",
+    ]);
+
+    command
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("permission_rule_set_entity_type"));
+}
+
+#[test]
+fn schema_help_lists_permission_group_subcommands() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["schema", "--help"]);
+
+    command.assert().success().stdout(
+        predicate::str::contains("permission-groups")
+            .and(predicate::str::contains("permission-group-entities"))
+            .and(predicate::str::contains("permission-group-fields")),
+    );
+}
+
+#[test]
+fn capabilities_lists_spec_follow_commands() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["capabilities", "--output", "json"]);
+
+    command.assert().success().stdout(
+        predicate::str::contains("\"followers.follow-entities\"")
+            .and(predicate::str::contains("\"followers.unfollow-user\"")),
+    );
+}
+
+#[test]
+fn followers_help_lists_spec_follow_subcommands() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["followers", "--help"]);
+
+    command.assert().success().stdout(
+        predicate::str::contains("follow-entities").and(predicate::str::contains("unfollow-user")),
+    );
+}
+
+#[test]
+fn followers_follow_entities_rejects_missing_input() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.env("FPT_SITE", "https://example.shotgrid.autodesk.com");
+    command.env("FPT_AUTH_MODE", "script");
+    command.env("FPT_SCRIPT_NAME", "openclaw");
+    command.env("FPT_SCRIPT_KEY", "secret-key");
+    command.args(["followers", "follow-entities", "456"]);
+
+    command
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("required"));
+}

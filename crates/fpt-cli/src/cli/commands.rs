@@ -303,6 +303,34 @@ pub enum SchemaCommands {
     EntityRevive {
         entity: String,
     },
+    #[command(name = "permission-groups", about = "List permission groups")]
+    PermissionGroups {
+        #[arg(
+            long,
+            help = "Optional query parameters as JSON (e.g. '{\"permission_rule_set_entity_type\":\"Project\"}')"
+        )]
+        input: Option<String>,
+    },
+    #[command(
+        name = "permission-group-entities",
+        about = "Read entity-level permissions for a permission group"
+    )]
+    PermissionGroupEntities {
+        code: String,
+        entity: String,
+        #[arg(long, help = "Optional query parameters as JSON")]
+        input: Option<String>,
+    },
+    #[command(
+        name = "permission-group-fields",
+        about = "Read field-level permissions for a permission group"
+    )]
+    PermissionGroupFields {
+        code: String,
+        entity: String,
+        #[arg(long, help = "Optional query parameters as JSON")]
+        input: Option<String>,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -820,6 +848,26 @@ pub enum FollowersCommands {
             help = "Optional query parameters as JSON (fields, page, sort, etc.)"
         )]
         input: Option<String>,
+    },
+    #[command(
+        name = "follow-entities",
+        about = "Follow several entities as a HumanUser"
+    )]
+    FollowEntities {
+        #[arg(help = "HumanUser record id")]
+        user_id: u64,
+        #[arg(
+            long,
+            help = "JSON body with an entities array, e.g. '{\"entities\":[{\"type\":\"Shots\",\"id\":123}]}'"
+        )]
+        input: String,
+    },
+    #[command(name = "unfollow-user", about = "Unfollow an entity as a HumanUser")]
+    UnfollowUser {
+        entity: String,
+        id: u64,
+        #[arg(long, help = "JSON body with a user_id, e.g. '{\"user_id\":456}'")]
+        input: String,
     },
 }
 

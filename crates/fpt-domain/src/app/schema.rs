@@ -132,4 +132,44 @@ where
         let config = ConnectionSettings::resolve(overrides)?;
         self.transport.schema_entity_revive(&config, entity).await
     }
+
+    pub async fn schema_permission_groups(
+        &self,
+        overrides: ConnectionOverrides,
+        input: Option<Value>,
+    ) -> Result<Value> {
+        let config = ConnectionSettings::resolve(overrides)?;
+        let params = super::query_helpers::build_query_params(input)?;
+        self.transport
+            .schema_permission_groups(&config, &params)
+            .await
+    }
+
+    pub async fn schema_permission_group_entity_permissions(
+        &self,
+        overrides: ConnectionOverrides,
+        code: &str,
+        entity: &str,
+        input: Option<Value>,
+    ) -> Result<Value> {
+        let config = ConnectionSettings::resolve(overrides)?;
+        let params = super::query_helpers::build_query_params(input)?;
+        self.transport
+            .schema_permission_group_entity_permissions(&config, code, entity, &params)
+            .await
+    }
+
+    pub async fn schema_permission_group_field_permissions(
+        &self,
+        overrides: ConnectionOverrides,
+        code: &str,
+        entity: &str,
+        input: Option<Value>,
+    ) -> Result<Value> {
+        let config = ConnectionSettings::resolve(overrides)?;
+        let params = super::query_helpers::build_query_params(input)?;
+        self.transport
+            .schema_permission_group_field_permissions(&config, code, entity, &params)
+            .await
+    }
 }
