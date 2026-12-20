@@ -46,6 +46,31 @@ where
             .await
     }
 
+    pub async fn user_follow_entities(
+        &self,
+        overrides: ConnectionOverrides,
+        user_id: u64,
+        body: Value,
+    ) -> Result<Value> {
+        let config = ConnectionSettings::resolve(overrides)?;
+        self.transport
+            .user_follow_entities(&config, user_id, &body)
+            .await
+    }
+
+    pub async fn entity_unfollow_user(
+        &self,
+        overrides: ConnectionOverrides,
+        entity: &str,
+        id: u64,
+        body: Value,
+    ) -> Result<Value> {
+        let config = ConnectionSettings::resolve(overrides)?;
+        self.transport
+            .entity_unfollow_user(&config, entity, id, &body)
+            .await
+    }
+
     pub async fn user_following(
         &self,
         overrides: ConnectionOverrides,

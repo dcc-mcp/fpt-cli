@@ -30,6 +30,21 @@ struct EntityUpdateCall {
     body: Value,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+struct PermissionGroupCall {
+    operation: String,
+    code: String,
+    entity: String,
+    params: Vec<(String, String)>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+struct FollowUserCall {
+    operation: String,
+    key: String,
+    body: Value,
+}
+
 #[derive(Debug, Clone, Default)]
 struct RecordedState {
     auth_calls: usize,
@@ -58,6 +73,8 @@ struct RecordedState {
     webhook_delivery_redeliver_ids: Vec<String>,
     subscription_user_list_calls: usize,
     subscription_user_assign_bodies: Vec<Value>,
+    permission_group_calls: Vec<PermissionGroupCall>,
+    follow_user_calls: Vec<FollowUserCall>,
 
     identity_scopes_calls: usize,
     entity_field_read_calls: Vec<(String, u64, String)>,
@@ -1053,6 +1070,101 @@ impl ShotgridTransport for RecordingTransport {
     ) -> Result<Value> {
         Ok(json!({"record_id": record_id, "body": body, "status": "queued"}))
     }
+
+    async fn schema_permission_groups(
+        &self,
+        _config: &ConnectionSettings,
+        params: &[(String, String)],
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .permission_group_calls
+            .push(PermissionGroupCall {
+                operation: "list".to_string(),
+                code: String::new(),
+                entity: String::new(),
+                params: params.to_vec(),
+            });
+        Ok(json!({"data": []}))
+    }
+
+    async fn schema_permission_group_entity_permissions(
+        &self,
+        _config: &ConnectionSettings,
+        code: &str,
+        entity: &str,
+        params: &[(String, String)],
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .permission_group_calls
+            .push(PermissionGroupCall {
+                operation: "entity".to_string(),
+                code: code.to_string(),
+                entity: entity.to_string(),
+                params: params.to_vec(),
+            });
+        Ok(json!({"data": []}))
+    }
+
+    async fn schema_permission_group_field_permissions(
+        &self,
+        _config: &ConnectionSettings,
+        code: &str,
+        entity: &str,
+        params: &[(String, String)],
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .permission_group_calls
+            .push(PermissionGroupCall {
+                operation: "field".to_string(),
+                code: code.to_string(),
+                entity: entity.to_string(),
+                params: params.to_vec(),
+            });
+        Ok(json!({"data": []}))
+    }
+
+    async fn user_follow_entities(
+        &self,
+        _config: &ConnectionSettings,
+        user_id: u64,
+        body: &Value,
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .follow_user_calls
+            .push(FollowUserCall {
+                operation: "follow-entities".to_string(),
+                key: user_id.to_string(),
+                body: body.clone(),
+            });
+        Ok(json!({"ok": true, "status": 204}))
+    }
+
+    async fn entity_unfollow_user(
+        &self,
+        _config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        body: &Value,
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .follow_user_calls
+            .push(FollowUserCall {
+                operation: "unfollow-user".to_string(),
+                key: format!("{entity}/{id}"),
+                body: body.clone(),
+            });
+        Ok(json!({"ok": true, "status": 204}))
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -1833,6 +1945,53 @@ impl ShotgridTransport for FindOneTransport {
     ) -> Result<Value> {
         Err(AppError::not_implemented("transcode_metadata"))
     }
+
+    async fn schema_permission_groups(
+        &self,
+        _config: &ConnectionSettings,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
+    }
+
+    async fn schema_permission_group_entity_permissions(
+        &self,
+        _config: &ConnectionSettings,
+        _code: &str,
+        _entity: &str,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
+    }
+
+    async fn schema_permission_group_field_permissions(
+        &self,
+        _config: &ConnectionSettings,
+        _code: &str,
+        _entity: &str,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
+    }
+
+    async fn user_follow_entities(
+        &self,
+        _config: &ConnectionSettings,
+        _user_id: u64,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
+    }
+
+    async fn entity_unfollow_user(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -2604,6 +2763,53 @@ impl ShotgridTransport for NoteThreadsNotFoundTransport {
         _body: &Value,
     ) -> Result<Value> {
         Err(AppError::not_implemented("transcode_metadata"))
+    }
+
+    async fn schema_permission_groups(
+        &self,
+        _config: &ConnectionSettings,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
+    }
+
+    async fn schema_permission_group_entity_permissions(
+        &self,
+        _config: &ConnectionSettings,
+        _code: &str,
+        _entity: &str,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
+    }
+
+    async fn schema_permission_group_field_permissions(
+        &self,
+        _config: &ConnectionSettings,
+        _code: &str,
+        _entity: &str,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
+    }
+
+    async fn user_follow_entities(
+        &self,
+        _config: &ConnectionSettings,
+        _user_id: u64,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
+    }
+
+    async fn entity_unfollow_user(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
     }
 }
 
@@ -3388,6 +3594,53 @@ impl ShotgridTransport for SlowGetTransport {
         _body: &Value,
     ) -> Result<Value> {
         Err(AppError::not_implemented("transcode_metadata"))
+    }
+
+    async fn schema_permission_groups(
+        &self,
+        _config: &ConnectionSettings,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
+    }
+
+    async fn schema_permission_group_entity_permissions(
+        &self,
+        _config: &ConnectionSettings,
+        _code: &str,
+        _entity: &str,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
+    }
+
+    async fn schema_permission_group_field_permissions(
+        &self,
+        _config: &ConnectionSettings,
+        _code: &str,
+        _entity: &str,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
+    }
+
+    async fn user_follow_entities(
+        &self,
+        _config: &ConnectionSettings,
+        _user_id: u64,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
+    }
+
+    async fn entity_unfollow_user(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
     }
 }
 
@@ -6099,4 +6352,136 @@ async fn capabilities_includes_export_and_transcode_specs() {
     for name in ["export.page", "export.page-layout", "transcode.metadata"] {
         assert!(names.contains(&name), "should include {}", name);
     }
+}
+
+#[tokio::test]
+async fn schema_permission_groups_delegates_query_params() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+    let result = app
+        .schema_permission_groups(
+            overrides(),
+            Some(json!({"permission_rule_set_entity_type": "Project"})),
+        )
+        .await
+        .expect("permission groups succeeds");
+
+    assert_eq!(result, json!({"data": []}));
+    assert_eq!(
+        transport.snapshot().permission_group_calls,
+        vec![PermissionGroupCall {
+            operation: "list".to_string(),
+            code: String::new(),
+            entity: String::new(),
+            params: vec![(
+                "permission_rule_set_entity_type".to_string(),
+                "Project".to_string(),
+            )],
+        }]
+    );
+}
+
+#[tokio::test]
+async fn schema_permission_group_entity_permissions_delegates_code_and_entity() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+    app.schema_permission_group_entity_permissions(overrides(), "Admin", "shots", None)
+        .await
+        .expect("entity permissions succeeds");
+
+    assert_eq!(
+        transport.snapshot().permission_group_calls,
+        vec![PermissionGroupCall {
+            operation: "entity".to_string(),
+            code: "Admin".to_string(),
+            entity: "shots".to_string(),
+            params: Vec::new(),
+        }]
+    );
+}
+
+#[tokio::test]
+async fn schema_permission_group_field_permissions_delegates_code_and_entity() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+    app.schema_permission_group_field_permissions(overrides(), "Admin", "shots", None)
+        .await
+        .expect("field permissions succeeds");
+
+    assert_eq!(
+        transport.snapshot().permission_group_calls,
+        vec![PermissionGroupCall {
+            operation: "field".to_string(),
+            code: "Admin".to_string(),
+            entity: "shots".to_string(),
+            params: Vec::new(),
+        }]
+    );
+}
+
+#[tokio::test]
+async fn capabilities_includes_spec_follow_commands() {
+    let app = App::new(RecordingTransport::default());
+    let result = app.capabilities(env!("CARGO_PKG_VERSION"));
+    let commands = result["commands"].as_array().expect("commands array");
+    let names: Vec<&str> = commands.iter().filter_map(|c| c["name"].as_str()).collect();
+
+    assert!(names.contains(&"followers.follow-entities"));
+    assert!(names.contains(&"followers.unfollow-user"));
+}
+
+#[tokio::test]
+async fn user_follow_entities_delegates_to_transport() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+    let body = json!({"entities": [{"type": "Shots", "id": 123}]});
+
+    let result = app
+        .user_follow_entities(overrides(), 456, body.clone())
+        .await
+        .expect("follow-entities succeeds");
+
+    assert_eq!(result["status"], 204);
+    assert_eq!(
+        transport.snapshot().follow_user_calls,
+        vec![FollowUserCall {
+            operation: "follow-entities".to_string(),
+            key: "456".to_string(),
+            body,
+        }]
+    );
+}
+
+#[tokio::test]
+async fn entity_unfollow_user_delegates_to_transport() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+    let body = json!({"user_id": 456});
+
+    let result = app
+        .entity_unfollow_user(overrides(), "Shots", 123, body.clone())
+        .await
+        .expect("unfollow-user succeeds");
+
+    assert_eq!(result["status"], 204);
+    assert_eq!(
+        transport.snapshot().follow_user_calls,
+        vec![FollowUserCall {
+            operation: "unfollow-user".to_string(),
+            key: "Shots/123".to_string(),
+            body,
+        }]
+    );
+}
+
+#[tokio::test]
+async fn capabilities_includes_permission_group_specs() {
+    let app = App::new(RecordingTransport::default());
+    let result = app.capabilities(env!("CARGO_PKG_VERSION"));
+    let commands = result["commands"].as_array().expect("commands array");
+    let names: Vec<&str> = commands.iter().filter_map(|c| c["name"].as_str()).collect();
+
+    assert!(names.contains(&"schema.permission-groups"));
+    assert!(names.contains(&"schema.permission-group-entity-permissions"));
+    assert!(names.contains(&"schema.permission-group-field-permissions"));
 }

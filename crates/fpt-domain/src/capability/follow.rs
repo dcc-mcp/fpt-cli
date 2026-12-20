@@ -80,3 +80,50 @@ pub const USER_FOLLOWING_SPEC: CommandSpec = CommandSpec {
     examples: FOLLOWING_EXAMPLES,
     notes: FOLLOWING_NOTES,
 };
+
+const FOLLOW_ENTITIES_EXAMPLES: &[&str] = &[
+    "fpt followers follow-entities 456 --input '{\"entities\":[{\"type\":\"Shots\",\"id\":123}]}' --site ...",
+];
+
+const FOLLOW_ENTITIES_NOTES: &[&str] = &[
+    "Follows multiple entities as a HumanUser via POST /api/{ver}/entity/human_users/{user_id}/follow",
+    "The input body must contain an `entities` array of entity identifiers",
+    "This is distinct from `followers.follow`, which manages the followers list of a single record",
+];
+
+pub const USER_FOLLOW_ENTITIES_SPEC: CommandSpec = CommandSpec {
+    name: "followers.follow-entities",
+    summary: "Follow several entities as a HumanUser",
+    risk: RiskLevel::Write,
+    implemented: true,
+    supports_dry_run: false,
+    preferred_transport: "rest",
+    fallback_transport: None,
+    input: "user_id + entities JSON",
+    output: "json",
+    examples: FOLLOW_ENTITIES_EXAMPLES,
+    notes: FOLLOW_ENTITIES_NOTES,
+};
+
+const UNFOLLOW_USER_EXAMPLES: &[&str] =
+    &["fpt followers unfollow-user Shots 123 --input '{\"user_id\":456}' --site ..."];
+
+const UNFOLLOW_USER_NOTES: &[&str] = &[
+    "Unfollows an entity as a HumanUser via PUT /api/{ver}/entity/{entity}/{record_id}/unfollow",
+    "The input body must contain a numeric `user_id`",
+    "This is distinct from `followers.unfollow`, which removes a follower from a record's followers list",
+];
+
+pub const ENTITY_UNFOLLOW_USER_SPEC: CommandSpec = CommandSpec {
+    name: "followers.unfollow-user",
+    summary: "Unfollow an entity as a HumanUser",
+    risk: RiskLevel::Write,
+    implemented: true,
+    supports_dry_run: false,
+    preferred_transport: "rest",
+    fallback_transport: None,
+    input: "entity + id + user_id JSON",
+    output: "json",
+    examples: UNFOLLOW_USER_EXAMPLES,
+    notes: UNFOLLOW_USER_NOTES,
+};

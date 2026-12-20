@@ -48,6 +48,9 @@ static COMMANDS: &[CommandSpec] = &[
     schema::SCHEMA_FIELD_UPDATE_SPEC,
     schema::SCHEMA_FIELD_DELETE_SPEC,
     schema::SCHEMA_FIELD_REVIVE_SPEC,
+    schema::SCHEMA_PERMISSION_GROUPS_SPEC,
+    schema::SCHEMA_PERMISSION_GROUP_ENTITY_PERMISSIONS_SPEC,
+    schema::SCHEMA_PERMISSION_GROUP_FIELD_PERMISSIONS_SPEC,
     // Entity — single operations
     entity::ENTITY_GET_SPEC,
     entity::ENTITY_FIELD_READ_SPEC,
@@ -84,6 +87,8 @@ static COMMANDS: &[CommandSpec] = &[
     follow::ENTITY_FOLLOW_SPEC,
     follow::ENTITY_UNFOLLOW_SPEC,
     follow::USER_FOLLOWING_SPEC,
+    follow::USER_FOLLOW_ENTITIES_SPEC,
+    follow::ENTITY_UNFOLLOW_USER_SPEC,
     // Note
     note::NOTE_THREADS_SPEC,
     note::NOTE_REPLY_CREATE_SPEC,

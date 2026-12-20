@@ -78,6 +78,36 @@ pub async fn run(cli: Cli) -> Result<Value> {
             SchemaCommands::EntityRevive { entity } => {
                 app.schema_entity_revive(connection, &entity).await
             }
+            SchemaCommands::PermissionGroups { input } => {
+                app.schema_permission_groups(connection, read_json_input(input.as_deref())?)
+                    .await
+            }
+            SchemaCommands::PermissionGroupEntities {
+                code,
+                entity,
+                input,
+            } => {
+                app.schema_permission_group_entity_permissions(
+                    connection,
+                    &code,
+                    &entity,
+                    read_json_input(input.as_deref())?,
+                )
+                .await
+            }
+            SchemaCommands::PermissionGroupFields {
+                code,
+                entity,
+                input,
+            } => {
+                app.schema_permission_group_field_permissions(
+                    connection,
+                    &code,
+                    &entity,
+                    read_json_input(input.as_deref())?,
+                )
+                .await
+            }
         },
         Commands::Entity(command) => match command {
             EntityCommands::Get { entity, id, fields } => {
@@ -455,6 +485,15 @@ pub async fn run(cli: Cli) -> Result<Value> {
             FollowersCommands::Following { user_id, input } => {
                 let input = read_json_input(input.as_deref())?;
                 app.user_following(connection, user_id, input).await
+            }
+            FollowersCommands::FollowEntities { user_id, input } => {
+                let body = required_json_input(input)?;
+                app.user_follow_entities(connection, user_id, body).await
+            }
+            FollowersCommands::UnfollowUser { entity, id, input } => {
+                let body = required_json_input(input)?;
+                app.entity_unfollow_user(connection, &entity, id, body)
+                    .await
             }
         },
         Commands::Note(command) => match command {

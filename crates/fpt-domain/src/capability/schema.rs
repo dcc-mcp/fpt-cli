@@ -248,3 +248,73 @@ pub const SCHEMA_ENTITY_REVIVE_SPEC: CommandSpec = CommandSpec {
     examples: SCHEMA_ENTITY_REVIVE_EXAMPLES,
     notes: SCHEMA_ENTITY_REVIVE_NOTES,
 };
+
+const SCHEMA_PERMISSION_GROUPS_EXAMPLES: &[&str] = &[
+    "fpt schema permission-groups --site ... --auth-mode script --script-name ... --script-key ...",
+    "fpt schema permission-groups --input '{\"permission_rule_set_entity_type\":\"Project\"}' --site ...",
+];
+
+const SCHEMA_PERMISSION_GROUPS_NOTES: &[&str] = &[
+    "Lists permission groups via GET /api/{ver}/schema/permission_groups",
+    "Optional --input accepts query parameters such as permission_rule_set_entity_type",
+];
+
+pub const SCHEMA_PERMISSION_GROUPS_SPEC: CommandSpec = CommandSpec {
+    name: "schema.permission-groups",
+    summary: "List permission groups",
+    risk: RiskLevel::Read,
+    implemented: true,
+    supports_dry_run: false,
+    preferred_transport: "rest",
+    fallback_transport: None,
+    input: "optional query parameters JSON",
+    output: "json",
+    examples: SCHEMA_PERMISSION_GROUPS_EXAMPLES,
+    notes: SCHEMA_PERMISSION_GROUPS_NOTES,
+};
+
+const SCHEMA_PERMISSION_GROUP_ENTITY_EXAMPLES: &[&str] = &[
+    "fpt schema permission-group-entities 'Admin' shots --site ... --auth-mode script --script-name ... --script-key ...",
+];
+
+const SCHEMA_PERMISSION_GROUP_ENTITY_NOTES: &[&str] = &[
+    "Reads entity-level permissions via GET /api/{ver}/schema/permission_groups/{code}/entity_types/{entity}",
+    "Optional --input accepts query parameters such as permission_rule_set_entity_type",
+];
+
+pub const SCHEMA_PERMISSION_GROUP_ENTITY_PERMISSIONS_SPEC: CommandSpec = CommandSpec {
+    name: "schema.permission-group-entity-permissions",
+    summary: "Read entity-level permissions for a permission group",
+    risk: RiskLevel::Read,
+    implemented: true,
+    supports_dry_run: false,
+    preferred_transport: "rest",
+    fallback_transport: None,
+    input: "permission group code + entity name + optional query parameters JSON",
+    output: "json",
+    examples: SCHEMA_PERMISSION_GROUP_ENTITY_EXAMPLES,
+    notes: SCHEMA_PERMISSION_GROUP_ENTITY_NOTES,
+};
+
+const SCHEMA_PERMISSION_GROUP_FIELD_EXAMPLES: &[&str] = &[
+    "fpt schema permission-group-fields 'Admin' shots --site ... --auth-mode script --script-name ... --script-key ...",
+];
+
+const SCHEMA_PERMISSION_GROUP_FIELD_NOTES: &[&str] = &[
+    "Reads field-level permissions via GET /api/{ver}/schema/permission_groups/{code}/entity_types/{entity}/fields",
+    "Optional --input accepts query parameters such as permission_rule_set_entity_type",
+];
+
+pub const SCHEMA_PERMISSION_GROUP_FIELD_PERMISSIONS_SPEC: CommandSpec = CommandSpec {
+    name: "schema.permission-group-field-permissions",
+    summary: "Read field-level permissions for a permission group",
+    risk: RiskLevel::Read,
+    implemented: true,
+    supports_dry_run: false,
+    preferred_transport: "rest",
+    fallback_transport: None,
+    input: "permission group code + entity name + optional query parameters JSON",
+    output: "json",
+    examples: SCHEMA_PERMISSION_GROUP_FIELD_EXAMPLES,
+    notes: SCHEMA_PERMISSION_GROUP_FIELD_NOTES,
+};
