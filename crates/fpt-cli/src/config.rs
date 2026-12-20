@@ -263,40 +263,26 @@ fn clear_config(args: ConfigClearArgs) -> Result<Value> {
         }
     }
 
-    let mut config = load_persisted_config()?;
-    if args.all {
-        config = PersistedConnectionConfig::default();
+    let config = if args.all {
+        PersistedConnectionConfig::default()
     } else {
-        let f = &args.fields;
-        let has = |name: &str| f.iter().any(|n| n == name);
-        if has("site") {
-            config.site = None;
+        let mut config = load_persisted_config()?;
+        for field in &args.fields {
+            match field.as_str() {
+                "site" => config.site = None,
+                "auth-mode" => config.auth_mode = None,
+                "script-name" => config.script_name = None,
+                "script-key" => config.script_key = None,
+                "username" => config.username = None,
+                "password" => config.password = None,
+                "auth-token" => config.auth_token = None,
+                "session-token" => config.session_token = None,
+                "api-version" => config.api_version = None,
+                _ => {}
+            }
         }
-        if has("auth-mode") {
-            config.auth_mode = None;
-        }
-        if has("script-name") {
-            config.script_name = None;
-        }
-        if has("script-key") {
-            config.script_key = None;
-        }
-        if has("username") {
-            config.username = None;
-        }
-        if has("password") {
-            config.password = None;
-        }
-        if has("auth-token") {
-            config.auth_token = None;
-        }
-        if has("session-token") {
-            config.session_token = None;
-        }
-        if has("api-version") {
-            config.api_version = None;
-        }
-    }
+        config
+    };
 
     let path = save_persisted_config(&config)?;
     Ok(json!({

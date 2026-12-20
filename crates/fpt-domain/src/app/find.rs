@@ -160,11 +160,7 @@ pub(super) fn build_find_params(
     let mut search = inline_search;
 
     if let Some(presets) = top_level_presets {
-        let search_object = search.get_or_insert_with(|| json!({}));
-        let search_map = search_object.as_object_mut().ok_or_else(|| {
-            AppError::internal("normalized search payload must remain a JSON object")
-                .with_operation("build_find_params")
-        })?;
+        let search_map = search_object_mut(&mut search)?;
         if search_map.contains_key("additional_filter_presets") {
             return Err(AppError::invalid_input(
                 "`additional_filter_presets` cannot be provided both at the top level and inside `search`",
@@ -179,16 +175,24 @@ pub(super) fn build_find_params(
     }
 
     if let Some(filter_dsl) = effective_filter_dsl {
-        let search_object = search.get_or_insert_with(|| json!({}));
-        let search_map = search_object.as_object_mut().ok_or_else(|| {
-            AppError::internal("normalized search payload must remain a JSON object")
-                .with_operation("build_find_params")
-        })?;
+        let search_map = search_object_mut(&mut search)?;
         search_map.insert("filters".to_string(), parse_filter_dsl(&filter_dsl)?);
     }
 
     params.search = search;
     Ok(params)
+}
+
+/// Ensure the optional search payload is a JSON object and return a mutable
+/// reference to it, creating an empty object when the payload is absent.
+fn search_object_mut(search: &mut Option<Value>) -> Result<&mut serde_json::Map<String, Value>> {
+    search
+        .get_or_insert_with(|| json!({}))
+        .as_object_mut()
+        .ok_or_else(|| {
+            AppError::internal("normalized search payload must remain a JSON object")
+                .with_operation("build_find_params")
+        })
 }
 
 pub(super) fn upsert_query_param(query: &mut Vec<(String, String)>, key: &str, value: &str) {
@@ -254,7 +258,7 @@ fn normalize_search_body(value: &Value) -> Result<Value> {
         // REST `_search` endpoint: {"filter_operator": "all", "filters": [...]}
         let normalized = normalize_search_filters(filters, "`search.filters`")?;
         search.insert("filters".to_string(), normalized);
-    } else if !search.contains_key("filters") {
+    } else {
         // The ShotGrid `_search` endpoint requires a `filters` key in the request body.
         // Provide a default empty filter set so users can pass a minimal search body
         // (e.g. just `fields`) without triggering a "filters is missing" server error.
@@ -297,17 +301,15 @@ fn normalize_search_filters(value: Value, field_name: &str) -> Result<Value> {
                 "filters": normalized,
             }))
         }
-        Value::Object(ref map) => {
+        Value::Object(mut map) => {
             // Validate nested filter conditions inside the object form too.
-            if let Some(inner_filters) = map.get("filters")
-                && let Some(arr) = inner_filters.as_array()
+            if let Some(filters_value) = map.get_mut("filters")
+                && let Value::Array(inner_filters) = filters_value
             {
-                let normalized = normalize_filter_conditions(arr.clone())?;
-                let mut result = map.clone();
-                result.insert("filters".to_string(), Value::Array(normalized));
-                return Ok(Value::Object(result));
+                let normalized = normalize_filter_conditions(std::mem::take(inner_filters))?;
+                *filters_value = Value::Array(normalized);
             }
-            Ok(value)
+            Ok(Value::Object(map))
         }
         _ => Err(AppError::invalid_input(format!(
             "{field_name} must be either an object or an array"
@@ -360,25 +362,24 @@ fn looks_like_entity_link_field(field: &str) -> bool {
 fn normalize_filter_conditions(conditions: Vec<Value>) -> Result<Vec<Value>> {
     let mut normalized = Vec::with_capacity(conditions.len());
     for condition in conditions {
-        match &condition {
+        match condition {
             // Nested logical group: {"logical_operator": ..., "conditions": [...]}
-            Value::Object(map) if map.contains_key("logical_operator") => {
-                if let Some(inner_conds) = map.get("conditions").and_then(Value::as_array) {
-                    let inner_normalized = normalize_filter_conditions(inner_conds.clone())?;
-                    let mut result = map.clone();
-                    result.insert("conditions".to_string(), Value::Array(inner_normalized));
-                    normalized.push(Value::Object(result));
-                } else {
-                    normalized.push(condition);
+            Value::Object(mut map) if map.contains_key("logical_operator") => {
+                if matches!(map.get("conditions"), Some(Value::Array(_)))
+                    && let Some(Value::Array(inner_conds)) = map.remove("conditions")
+                {
+                    let inner_normalized = normalize_filter_conditions(inner_conds)?;
+                    map.insert("conditions".to_string(), Value::Array(inner_normalized));
                 }
+                normalized.push(Value::Object(map));
             }
             // Standard filter condition: [field, operator, value]
             Value::Array(items) if items.len() >= 3 => {
-                validate_entity_link_condition(items)?;
-                normalized.push(condition);
+                validate_entity_link_condition(&items)?;
+                normalized.push(Value::Array(items));
             }
-            _ => {
-                normalized.push(condition);
+            other => {
+                normalized.push(other);
             }
         }
     }
@@ -454,9 +455,8 @@ fn validate_entity_link_condition(items: &[Value]) -> Result<()> {
 fn infer_entity_type_from_field(field: &str) -> &'static str {
     match field.to_ascii_lowercase().as_str() {
         "project" => "Project",
-        "entity" => "Shot",
+        "entity" | "sg_shot" => "Shot",
         "sg_sequence" => "Sequence",
-        "sg_shot" => "Shot",
         "sg_asset" => "Asset",
         "sg_task" | "task_template" => "Task",
         "created_by" | "updated_by" | "user" | "assigned_to" | "addressings_to" => "HumanUser",

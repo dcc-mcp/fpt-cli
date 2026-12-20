@@ -65,12 +65,9 @@ where
     ) -> Result<Value> {
         validate_entity_type(entity)?;
         if dry_run {
-            let api_version = api_version_or_default(overrides.api_version.as_deref());
-            return Ok(dry_run_response(plan_entity_create(
-                &api_version,
-                entity,
-                body,
-            )));
+            return Ok(dry_run_entity_plan(&overrides, |api_version| {
+                plan_entity_create(api_version, entity, body)
+            }));
         }
 
         let config = ConnectionSettings::resolve(overrides)?;
@@ -87,13 +84,9 @@ where
     ) -> Result<Value> {
         validate_entity_type(entity)?;
         if dry_run {
-            let api_version = api_version_or_default(overrides.api_version.as_deref());
-            return Ok(dry_run_response(plan_entity_update(
-                &api_version,
-                entity,
-                id,
-                body,
-            )));
+            return Ok(dry_run_entity_plan(&overrides, |api_version| {
+                plan_entity_update(api_version, entity, id, body)
+            }));
         }
 
         let config = ConnectionSettings::resolve(overrides)?;
@@ -112,12 +105,9 @@ where
     ) -> Result<Value> {
         validate_entity_type(entity)?;
         if dry_run {
-            let api_version = api_version_or_default(overrides.api_version.as_deref());
-            return Ok(dry_run_response(plan_entity_delete(
-                &api_version,
-                entity,
-                id,
-            )));
+            return Ok(dry_run_entity_plan(&overrides, |api_version| {
+                plan_entity_delete(api_version, entity, id)
+            }));
         }
 
         if !yes {
@@ -141,12 +131,9 @@ where
     ) -> Result<Value> {
         validate_entity_type(entity)?;
         if dry_run {
-            let api_version = api_version_or_default(overrides.api_version.as_deref());
-            return Ok(dry_run_response(plan_entity_revive(
-                &api_version,
-                entity,
-                id,
-            )));
+            return Ok(dry_run_entity_plan(&overrides, |api_version| {
+                plan_entity_revive(api_version, entity, id)
+            }));
         }
 
         let config = ConnectionSettings::resolve(overrides)?;
@@ -380,18 +367,17 @@ fn validate_relationship_body(body: &Value) -> Result<()> {
             )
     })?;
 
-    if object.contains_key("data") {
-        Ok(())
-    } else {
-        Err(AppError::invalid_input(
+    if !object.contains_key("data") {
+        return Err(AppError::invalid_input(
             "relationship write body must contain a `data` field with an array of entity links",
         )
         .with_operation("validate_relationship_body")
         .with_missing_fields(["data"])
         .with_expected_shape(
             "a JSON object containing `data` (array of entity link objects with `type` and `id`)",
-        ))
+        ));
     }
+    Ok(())
 }
 
 /// Validate that the entity share body is a JSON object containing `entities` or `projects`.
@@ -457,4 +443,14 @@ fn dry_run_response(plan: RequestPlan) -> Value {
         "dry_run": true,
         "plan": plan,
     })
+}
+
+/// Resolve the effective API version from `overrides`, build the request plan,
+/// and wrap it in the standard dry-run envelope.
+fn dry_run_entity_plan(
+    overrides: &ConnectionOverrides,
+    plan: impl FnOnce(&str) -> RequestPlan,
+) -> Value {
+    let api_version = api_version_or_default(overrides.api_version.as_deref());
+    dry_run_response(plan(&api_version))
 }

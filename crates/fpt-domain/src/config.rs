@@ -167,7 +167,7 @@ pub struct ConnectionSettings {
     pub api_version: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ConnectionSummary {
     pub site: String,
     pub auth_mode: AuthMode,

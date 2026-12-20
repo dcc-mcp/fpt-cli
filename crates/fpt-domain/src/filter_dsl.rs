@@ -1,7 +1,7 @@
 use fpt_core::{AppError, Result};
 use serde_json::{Number, Value, json};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum LogicalOp {
     And,
     Or,
@@ -52,9 +52,9 @@ pub fn parse_filter_dsl(input: &str) -> Result<Value> {
 fn wrap_root(expr: Expr) -> Value {
     match expr {
         Expr::Logical { .. } => expr_to_value(expr),
-        value => json!({
+        Expr::Comparison { .. } => json!({
             "logical_operator": "and",
-            "conditions": [expr_to_value(value)],
+            "conditions": [expr_to_value(expr)],
         }),
     }
 }
@@ -175,26 +175,19 @@ impl Parser {
     fn parse_operator(&mut self) -> Result<String> {
         self.skip_whitespace();
 
-        if self.consume_literal("==") {
-            return Ok("is".to_string());
-        }
-        if self.consume_literal("!=") {
-            return Ok("is_not".to_string());
-        }
-        if self.consume_literal(">=") {
-            return Ok("greater_than_or_equal".to_string());
-        }
-        if self.consume_literal("<=") {
-            return Ok("less_than_or_equal".to_string());
-        }
-        if self.consume_literal(">") {
-            return Ok("greater_than".to_string());
-        }
-        if self.consume_literal("<") {
-            return Ok("less_than".to_string());
-        }
-        if self.consume_literal("~") {
-            return Ok("contains".to_string());
+        const SYMBOL_OPERATORS: &[(&str, &str)] = &[
+            ("==", "is"),
+            ("!=", "is_not"),
+            (">=", "greater_than_or_equal"),
+            ("<=", "less_than_or_equal"),
+            (">", "greater_than"),
+            ("<", "less_than"),
+            ("~", "contains"),
+        ];
+        for (symbol, operator) in SYMBOL_OPERATORS {
+            if self.consume_literal(symbol) {
+                return Ok((*operator).to_string());
+            }
         }
 
         let keyword = self.parse_identifier("operator")?.to_ascii_lowercase();
@@ -491,7 +484,7 @@ impl Parser {
     }
 
     fn skip_whitespace(&mut self) {
-        while self.peek_char().is_some_and(|ch| ch.is_whitespace()) {
+        while self.peek_char().is_some_and(char::is_whitespace) {
             self.pos += 1;
         }
     }
@@ -508,7 +501,7 @@ impl Parser {
         self.chars.get(self.pos).copied()
     }
 
-    fn is_eof(&self) -> bool {
+    const fn is_eof(&self) -> bool {
         self.pos >= self.chars.len()
     }
 

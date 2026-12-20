@@ -327,27 +327,46 @@ async fn fetch_release(
         None => format!("https://api.github.com/repos/{owner}/{repo}/releases/latest"),
     };
 
-    client
-        .get(url)
+    get_response(
+        client,
+        &url,
+        None,
+        "could not request GitHub release metadata",
+        "GitHub release metadata request failed",
+    )
+    .await?
+    .json::<GitHubRelease>()
+    .await
+    .map_err(|error| {
+        AppError::network(format!(
+            "could not decode GitHub release metadata as JSON: {error}"
+        ))
+        .with_operation("fetch_release")
+        .with_transport(TRANSPORT_GITHUB)
+        .with_expected_shape(
+            "a GitHub release JSON object with `tag_name`, `html_url`, and `assets`",
+        )
+    })
+}
+
+/// Send a GET request and map transport/status failures into structured errors.
+async fn get_response(
+    client: &reqwest::Client,
+    url: &str,
+    accept: Option<&str>,
+    send_error: &str,
+    status_error: &str,
+) -> Result<reqwest::Response> {
+    let mut request = client.get(url);
+    if let Some(accept) = accept {
+        request = request.header(ACCEPT, accept);
+    }
+    request
         .send()
         .await
-        .map_err(map_network_error(
-            "could not request GitHub release metadata",
-        ))?
+        .map_err(map_network_error(send_error))?
         .error_for_status()
-        .map_err(map_network_error("GitHub release metadata request failed"))?
-        .json::<GitHubRelease>()
-        .await
-        .map_err(|error| {
-            AppError::network(format!(
-                "could not decode GitHub release metadata as JSON: {error}"
-            ))
-            .with_operation("fetch_release")
-            .with_transport(TRANSPORT_GITHUB)
-            .with_expected_shape(
-                "a GitHub release JSON object with `tag_name`, `html_url`, and `assets`",
-            )
-        })
+        .map_err(map_network_error(status_error))
 }
 
 fn parse_release_version(tag_name: &str) -> Result<Version> {
@@ -361,31 +380,31 @@ fn parse_release_version(tag_name: &str) -> Result<Version> {
 }
 
 async fn download_bytes(client: &reqwest::Client, url: &str) -> Result<Vec<u8>> {
-    let bytes = client
-        .get(url)
-        .header(ACCEPT, "application/octet-stream")
-        .send()
-        .await
-        .map_err(map_network_error("could not download the release asset"))?
-        .error_for_status()
-        .map_err(map_network_error("release asset download failed"))?
-        .bytes()
-        .await
-        .map_err(map_network_error(
-            "could not read the downloaded release asset body",
-        ))?;
+    let response = get_response(
+        client,
+        url,
+        Some("application/octet-stream"),
+        "could not download the release asset",
+        "release asset download failed",
+    )
+    .await?;
+    let bytes = response.bytes().await.map_err(map_network_error(
+        "could not read the downloaded release asset body",
+    ))?;
 
     Ok(bytes.to_vec())
 }
 
 async fn download_text(client: &reqwest::Client, url: &str) -> Result<String> {
-    client
-        .get(url)
-        .send()
-        .await
-        .map_err(map_network_error("could not download the checksum file"))?
-        .error_for_status()
-        .map_err(map_network_error("checksum file download failed"))?
+    let response = get_response(
+        client,
+        url,
+        None,
+        "could not download the checksum file",
+        "checksum file download failed",
+    )
+    .await?;
+    response
         .text()
         .await
         .map_err(map_network_error("could not read the checksum file body"))
