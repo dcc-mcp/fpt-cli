@@ -647,6 +647,18 @@ pub trait ShotgridTransport {
         body: &Value,
     ) -> Result<Value>;
 
+    /// Get a field-level upload URL via
+    /// `GET /api/{ver}/entity/{entity}/{id}/{field_name}/_upload`.
+    async fn field_upload_url(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+        file_name: &str,
+        multipart: bool,
+    ) -> Result<Value>;
+
     /// Complete a field-level upload via
     /// `POST /api/{ver}/entity/{entity}/{id}/{field_name}/_upload`.
     async fn field_upload_complete(
@@ -2521,6 +2533,28 @@ impl ShotgridTransport for RestTransport {
             entity_instance_path(entity, id)
         );
         self.authorized_json_request(config, Method::POST, &path, &[], Some(body))
+            .await
+    }
+
+    async fn field_upload_url(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+        file_name: &str,
+        multipart: bool,
+    ) -> Result<Value> {
+        let path = format!(
+            "{}/{}/_upload",
+            entity_instance_path(entity, id),
+            field_name
+        );
+        let query = vec![
+            ("filename".to_string(), file_name.to_string()),
+            ("multipart_upload".to_string(), multipart.to_string()),
+        ];
+        self.authorized_json_request(config, Method::GET, &path, &query, None)
             .await
     }
 

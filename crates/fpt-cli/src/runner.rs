@@ -382,6 +382,16 @@ pub async fn run(cli: Cli) -> Result<Value> {
                 let body = required_json_input(input)?;
                 app.record_upload_abort(connection, &entity, id, body).await
             }
+            UploadCommands::FieldUrl {
+                entity,
+                id,
+                field_name,
+                file_name,
+                multipart,
+            } => {
+                app.field_upload_url(connection, &entity, id, &field_name, &file_name, multipart)
+                    .await
+            }
             UploadCommands::FieldComplete {
                 entity,
                 id,

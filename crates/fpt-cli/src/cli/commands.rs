@@ -676,6 +676,15 @@ pub enum UploadCommands {
         #[arg(long)]
         input: String,
     },
+    #[command(name = "field-url", about = "Get a field-level upload URL")]
+    FieldUrl {
+        entity: String,
+        id: u64,
+        field_name: String,
+        file_name: String,
+        #[arg(long, help = "Request a multipart upload URL for large files")]
+        multipart: bool,
+    },
     #[command(name = "field-complete", about = "Complete a field-level upload")]
     FieldComplete {
         entity: String,

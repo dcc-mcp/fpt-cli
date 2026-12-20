@@ -124,6 +124,22 @@ where
             .await
     }
 
+    /// Get a field-level upload URL (`GET /entity/{entity}/{id}/{field_name}/_upload`).
+    pub async fn field_upload_url(
+        &self,
+        overrides: ConnectionOverrides,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+        file_name: &str,
+        multipart: bool,
+    ) -> Result<Value> {
+        let config = ConnectionSettings::resolve(overrides)?;
+        self.transport
+            .field_upload_url(&config, entity, id, field_name, file_name, multipart)
+            .await
+    }
+
     /// Complete a field-level upload.
     pub async fn field_upload_complete(
         &self,

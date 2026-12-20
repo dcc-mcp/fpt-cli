@@ -216,6 +216,31 @@ pub const RECORD_UPLOAD_ABORT_SPEC: CommandSpec = CommandSpec {
     notes: RECORD_UPLOAD_ABORT_NOTES,
 };
 
+const FIELD_UPLOAD_URL_EXAMPLES: &[&str] = &[
+    "fpt upload field-url Shot 123 sg_uploaded_movie movie.mp4 --site ... --auth-mode script --script-name ... --script-key ...",
+    "fpt upload field-url Version 456 sg_uploaded_movie large.mov --multipart --site ...",
+];
+
+const FIELD_UPLOAD_URL_NOTES: &[&str] = &[
+    "Uses GET /entity/{entity}/{id}/{field_name}/_upload",
+    "Returns a pre-signed URL and upload parameters for the specified field",
+    "Pass --multipart for large files to receive a multipart upload URL",
+];
+
+pub const FIELD_UPLOAD_URL_SPEC: CommandSpec = CommandSpec {
+    name: "upload.field-url",
+    summary: "Get a field-level upload URL",
+    risk: RiskLevel::Read,
+    implemented: true,
+    supports_dry_run: false,
+    preferred_transport: "rest",
+    fallback_transport: None,
+    input: "entity + id + field_name + file_name",
+    output: "json upload parameters",
+    examples: FIELD_UPLOAD_URL_EXAMPLES,
+    notes: FIELD_UPLOAD_URL_NOTES,
+};
+
 const FIELD_UPLOAD_COMPLETE_EXAMPLES: &[&str] = &[
     "fpt upload field-complete Shot 123 sg_uploaded_movie movie.mp4 --input '{\"key\":\"value\"}' --site ...",
 ];
