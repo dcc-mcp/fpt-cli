@@ -2245,7 +2245,7 @@ async fn license_uses_expected_get_path() {
     let auth = mock_auth(&server);
     let license = server.mock(|when, then| {
         when.method(GET)
-            .path("/api/v1.1/license")
+            .path("/api/v1.1/license_info")
             .header("authorization", "Bearer token-123");
         then.status(200)
             .header("content-type", "application/json")

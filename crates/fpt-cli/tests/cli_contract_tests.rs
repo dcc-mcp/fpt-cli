@@ -622,3 +622,47 @@ fn transcode_metadata_rejects_missing_input() {
         .failure()
         .stderr(predicate::str::contains("required"));
 }
+
+#[test]
+fn capabilities_exposes_newly_integrated_rest_commands() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["capabilities", "--output", "json"]);
+
+    command.assert().success().stdout(
+        predicate::str::contains("\"identity.scopes\"")
+            .and(predicate::str::contains("\"entity.field-read\""))
+            .and(predicate::str::contains("\"upload.record-url\""))
+            .and(predicate::str::contains("\"upload.field-abort\""))
+            .and(predicate::str::contains(
+                "\"preferences.custom-entity-config\"",
+            ))
+            .and(predicate::str::contains(
+                "\"preferences.custom-entity-activate\"",
+            )),
+    );
+}
+
+#[test]
+fn inspect_identity_scopes_contract_is_available() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["inspect", "command", "identity.scopes", "--output", "json"]);
+
+    command
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("\"identity.scopes\""));
+}
+
+#[test]
+fn upload_multipart_commands_are_registered() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["inspect", "list", "--output", "json"]);
+
+    command.assert().success().stdout(
+        predicate::str::contains("upload.record-multipart")
+            .and(predicate::str::contains("upload.field-multipart"))
+            .and(predicate::str::contains(
+                "preferences.custom-entity-configure",
+            )),
+    );
+}

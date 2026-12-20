@@ -5,6 +5,7 @@ mod entity;
 mod export;
 mod follow;
 mod hierarchy;
+mod identity;
 mod license;
 mod note;
 mod preferences;
@@ -49,6 +50,7 @@ static COMMANDS: &[CommandSpec] = &[
     schema::SCHEMA_FIELD_REVIVE_SPEC,
     // Entity — single operations
     entity::ENTITY_GET_SPEC,
+    entity::ENTITY_FIELD_READ_SPEC,
     entity::ENTITY_FIND_SPEC,
     entity::ENTITY_FIND_ONE_SPEC,
     entity::ENTITY_SUMMARIZE_SPEC,
@@ -99,6 +101,8 @@ static COMMANDS: &[CommandSpec] = &[
     schedule::SCHEDULE_WORK_DAY_RULES_UPDATE_SPEC,
     schedule::SCHEDULE_WORK_DAY_RULES_CREATE_SPEC,
     schedule::SCHEDULE_WORK_DAY_RULES_DELETE_SPEC,
+    // Identity
+    identity::IDENTITY_SCOPES_SPEC,
     // License
     license::LICENSE_GET_SPEC,
     // Work schedule
@@ -106,6 +110,13 @@ static COMMANDS: &[CommandSpec] = &[
     work_schedule::WORK_SCHEDULE_UPDATE_SPEC,
     // Upload / download
     upload::UPLOAD_URL_SPEC,
+    upload::RECORD_UPLOAD_URL_SPEC,
+    upload::RECORD_UPLOAD_COMPLETE_SPEC,
+    upload::RECORD_UPLOAD_MULTIPART_SPEC,
+    upload::RECORD_UPLOAD_ABORT_SPEC,
+    upload::FIELD_UPLOAD_COMPLETE_SPEC,
+    upload::FIELD_UPLOAD_MULTIPART_SPEC,
+    upload::FIELD_UPLOAD_ABORT_SPEC,
     upload::DOWNLOAD_URL_SPEC,
     upload::THUMBNAIL_URL_SPEC,
     upload::THUMBNAIL_UPLOAD_SPEC,
@@ -117,6 +128,9 @@ static COMMANDS: &[CommandSpec] = &[
     preferences::PREFERENCES_GET_SPEC,
     preferences::PREFERENCES_UPDATE_SPEC,
     preferences::PREFERENCES_CUSTOM_ENTITY_SPEC,
+    preferences::PREFERENCES_CUSTOM_ENTITY_CONFIG_SPEC,
+    preferences::PREFERENCES_CUSTOM_ENTITY_CONFIGURE_SPEC,
+    preferences::PREFERENCES_CUSTOM_ENTITY_ACTIVATE_SPEC,
     // Webhook
     webhook::WEBHOOK_HOOKS_LIST_SPEC,
     webhook::WEBHOOK_HOOK_CREATE_SPEC,

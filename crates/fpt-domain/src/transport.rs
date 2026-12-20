@@ -548,6 +548,123 @@ pub trait ShotgridTransport {
         record_id: u64,
         body: &Value,
     ) -> Result<Value>;
+
+    // ---- Additional REST operations -------------------------------------------------
+
+    /// List active logins for the caller's Autodesk identity via
+    /// `GET /api/{ver}/identity/scopes`.
+    async fn identity_scopes(&self, config: &ConnectionSettings) -> Result<Value>;
+
+    /// Read a file/attachment field via
+    /// `GET /api/{ver}/entity/{entity}/{id}/{field_name}`.
+    async fn entity_field_read(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+    ) -> Result<Value>;
+
+    /// Read a custom entity's configuration via
+    /// `GET /api/{ver}/preferences/custom_entity/{entity_type}/configuration`.
+    async fn preferences_custom_entity_config_read(
+        &self,
+        config: &ConnectionSettings,
+        entity_type: &str,
+    ) -> Result<Value>;
+
+    /// Update a custom entity's configuration via
+    /// `PUT /api/{ver}/preferences/custom_entity/{entity_type}/configuration`.
+    async fn preferences_custom_entity_configure(
+        &self,
+        config: &ConnectionSettings,
+        entity_type: &str,
+        body: &Value,
+    ) -> Result<Value>;
+
+    /// Enable or disable a custom entity via
+    /// `PUT /api/{ver}/preferences/custom_entity/{entity_type}/activation`.
+    async fn preferences_custom_entity_activate(
+        &self,
+        config: &ConnectionSettings,
+        entity_type: &str,
+        body: &Value,
+    ) -> Result<Value>;
+
+    /// Get a record-level upload URL via
+    /// `GET /api/{ver}/entity/{entity}/{id}/_upload`.
+    async fn record_upload_url(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        file_name: &str,
+        multipart: bool,
+    ) -> Result<Value>;
+
+    /// Complete a record-level upload via
+    /// `POST /api/{ver}/entity/{entity}/{id}/_upload`.
+    async fn record_upload_complete(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        body: &Value,
+    ) -> Result<Value>;
+
+    /// Get the next multipart upload URL for a record via
+    /// `GET /api/{ver}/entity/{entity}/{id}/_upload/multipart`.
+    async fn record_upload_multipart(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        params: &[(String, String)],
+    ) -> Result<Value>;
+
+    /// Abort a record-level multipart upload via
+    /// `POST /api/{ver}/entity/{entity}/{id}/_upload/multipart_abort`.
+    async fn record_upload_abort(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        body: &Value,
+    ) -> Result<Value>;
+
+    /// Complete a field-level upload via
+    /// `POST /api/{ver}/entity/{entity}/{id}/{field_name}/_upload`.
+    async fn field_upload_complete(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+        file_name: &str,
+        body: &Value,
+    ) -> Result<Value>;
+
+    /// Get the next multipart upload URL for a field via
+    /// `GET /api/{ver}/entity/{entity}/{id}/{field_name}/_upload/multipart`.
+    async fn field_upload_multipart(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+        params: &[(String, String)],
+    ) -> Result<Value>;
+
+    /// Abort a field-level multipart upload via
+    /// `POST /api/{ver}/entity/{entity}/{id}/{field_name}/_upload/multipart_abort`.
+    async fn field_upload_abort(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+        body: &Value,
+    ) -> Result<Value>;
 }
 
 #[derive(Debug, Clone)]
@@ -1943,7 +2060,7 @@ impl ShotgridTransport for RestTransport {
     }
 
     async fn license(&self, config: &ConnectionSettings) -> Result<Value> {
-        self.authorized_json_request(config, Method::GET, "license", &[], None)
+        self.authorized_json_request(config, Method::GET, "license_info", &[], None)
             .await
     }
 
@@ -2216,6 +2333,54 @@ impl ShotgridTransport for RestTransport {
         .await
     }
 
+    async fn identity_scopes(&self, config: &ConnectionSettings) -> Result<Value> {
+        self.authorized_json_request(config, Method::GET, "identity/scopes", &[], None)
+            .await
+    }
+
+    async fn entity_field_read(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+    ) -> Result<Value> {
+        let path = format!("{}/{field_name}", entity_instance_path(entity, id));
+        self.authorized_json_request(config, Method::GET, &path, &[], None)
+            .await
+    }
+
+    async fn preferences_custom_entity_config_read(
+        &self,
+        config: &ConnectionSettings,
+        entity_type: &str,
+    ) -> Result<Value> {
+        self.authorized_json_request(
+            config,
+            Method::GET,
+            &format!("preferences/custom_entity/{entity_type}/configuration"),
+            &[],
+            None,
+        )
+        .await
+    }
+
+    async fn preferences_custom_entity_configure(
+        &self,
+        config: &ConnectionSettings,
+        entity_type: &str,
+        body: &Value,
+    ) -> Result<Value> {
+        self.authorized_json_request(
+            config,
+            Method::PUT,
+            &format!("preferences/custom_entity/{entity_type}/configuration"),
+            &[],
+            Some(body),
+        )
+        .await
+    }
+
     async fn transcode_metadata(
         &self,
         config: &ConnectionSettings,
@@ -2223,6 +2388,131 @@ impl ShotgridTransport for RestTransport {
         body: &Value,
     ) -> Result<Value> {
         let path = format!("transcode/attachment_metadata/{record_id}");
+        self.authorized_json_request(config, Method::POST, &path, &[], Some(body))
+            .await
+    }
+
+    async fn preferences_custom_entity_activate(
+        &self,
+        config: &ConnectionSettings,
+        entity_type: &str,
+        body: &Value,
+    ) -> Result<Value> {
+        self.authorized_json_request(
+            config,
+            Method::PUT,
+            &format!("preferences/custom_entity/{entity_type}/activation"),
+            &[],
+            Some(body),
+        )
+        .await
+    }
+
+    async fn record_upload_url(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        file_name: &str,
+        multipart: bool,
+    ) -> Result<Value> {
+        let path = format!("{}/_upload", entity_instance_path(entity, id));
+        let query = vec![
+            ("filename".to_string(), file_name.to_string()),
+            ("multipart_upload".to_string(), multipart.to_string()),
+        ];
+        self.authorized_json_request(config, Method::GET, &path, &query, None)
+            .await
+    }
+
+    async fn record_upload_complete(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        body: &Value,
+    ) -> Result<Value> {
+        let path = format!("{}/_upload", entity_instance_path(entity, id));
+        self.authorized_json_request(config, Method::POST, &path, &[], Some(body))
+            .await
+    }
+
+    async fn record_upload_multipart(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        params: &[(String, String)],
+    ) -> Result<Value> {
+        let path = format!("{}/_upload/multipart", entity_instance_path(entity, id));
+        self.authorized_json_request(config, Method::GET, &path, params, None)
+            .await
+    }
+
+    async fn record_upload_abort(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        body: &Value,
+    ) -> Result<Value> {
+        let path = format!(
+            "{}/_upload/multipart_abort",
+            entity_instance_path(entity, id)
+        );
+        self.authorized_json_request(config, Method::POST, &path, &[], Some(body))
+            .await
+    }
+
+    async fn field_upload_complete(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+        file_name: &str,
+        body: &Value,
+    ) -> Result<Value> {
+        let path = format!(
+            "{}/{}/_upload",
+            entity_instance_path(entity, id),
+            field_name
+        );
+        let query = vec![("filename".to_string(), file_name.to_string())];
+        self.authorized_json_request(config, Method::POST, &path, &query, Some(body))
+            .await
+    }
+
+    async fn field_upload_multipart(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+        params: &[(String, String)],
+    ) -> Result<Value> {
+        let path = format!(
+            "{}/{}/_upload/multipart",
+            entity_instance_path(entity, id),
+            field_name
+        );
+        self.authorized_json_request(config, Method::GET, &path, params, None)
+            .await
+    }
+
+    async fn field_upload_abort(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+        body: &Value,
+    ) -> Result<Value> {
+        let path = format!(
+            "{}/{}/_upload/multipart_abort",
+            entity_instance_path(entity, id),
+            field_name
+        );
         self.authorized_json_request(config, Method::POST, &path, &[], Some(body))
             .await
     }

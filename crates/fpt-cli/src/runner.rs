@@ -1,10 +1,10 @@
 use crate::cli::{
     ActivityCommands, AuthCommands, BatchEntityCommands, Cli, Commands, DownloadCommands,
     EntityCommands, EventLogCommands, ExportCommands, FilmstripCommands, FollowersCommands,
-    HierarchyCommands, InspectCommands, LicenseCommands, NoteCommands, PreferencesCommands,
-    ScheduleCommands, SchemaCommands, SelfCommands, ServerCommands, SubscriptionCommands,
-    ThumbnailCommands, TranscodeCommands, UploadCommands, UserCommands, WebhookCommands,
-    WorkScheduleCommands,
+    HierarchyCommands, IdentityCommands, InspectCommands, LicenseCommands, NoteCommands,
+    PreferencesCommands, ScheduleCommands, SchemaCommands, SelfCommands, ServerCommands,
+    SubscriptionCommands, ThumbnailCommands, TranscodeCommands, UploadCommands, UserCommands,
+    WebhookCommands, WorkScheduleCommands,
 };
 use crate::config;
 use crate::self_update;
@@ -83,6 +83,14 @@ pub async fn run(cli: Cli) -> Result<Value> {
             EntityCommands::Get { entity, id, fields } => {
                 let fields = (!fields.is_empty()).then_some(fields);
                 app.entity_get(connection, &entity, id, fields).await
+            }
+            EntityCommands::FieldRead {
+                entity,
+                id,
+                field_name,
+            } => {
+                app.entity_field_read(connection, &entity, id, &field_name)
+                    .await
             }
             EntityCommands::Find {
                 entity,
@@ -321,6 +329,60 @@ pub async fn run(cli: Cli) -> Result<Value> {
                 )
                 .await
             }
+            UploadCommands::RecordUrl {
+                entity,
+                id,
+                file_name,
+                multipart,
+            } => {
+                app.record_upload_url(connection, &entity, id, &file_name, multipart)
+                    .await
+            }
+            UploadCommands::RecordComplete { entity, id, input } => {
+                let body = required_json_input(input)?;
+                app.record_upload_complete(connection, &entity, id, body)
+                    .await
+            }
+            UploadCommands::RecordMultipart { entity, id, input } => {
+                let params = parse_query_pairs(&input)?;
+                app.record_upload_multipart(connection, &entity, id, params)
+                    .await
+            }
+            UploadCommands::RecordAbort { entity, id, input } => {
+                let body = required_json_input(input)?;
+                app.record_upload_abort(connection, &entity, id, body).await
+            }
+            UploadCommands::FieldComplete {
+                entity,
+                id,
+                field_name,
+                file_name,
+                input,
+            } => {
+                let body = required_json_input(input)?;
+                app.field_upload_complete(connection, &entity, id, &field_name, &file_name, body)
+                    .await
+            }
+            UploadCommands::FieldMultipart {
+                entity,
+                id,
+                field_name,
+                input,
+            } => {
+                let params = parse_query_pairs(&input)?;
+                app.field_upload_multipart(connection, &entity, id, &field_name, params)
+                    .await
+            }
+            UploadCommands::FieldAbort {
+                entity,
+                id,
+                field_name,
+                input,
+            } => {
+                let body = required_json_input(input)?;
+                app.field_upload_abort(connection, &entity, id, &field_name, body)
+                    .await
+            }
         },
         Commands::Download(command) => match command {
             DownloadCommands::Url {
@@ -360,6 +422,23 @@ pub async fn run(cli: Cli) -> Result<Value> {
                 let body = required_json_input(input)?;
                 app.preferences_custom_entity(connection, body).await
             }
+            PreferencesCommands::CustomEntityConfig { entity_type } => {
+                app.preferences_custom_entity_config(connection, &entity_type)
+                    .await
+            }
+            PreferencesCommands::CustomEntityConfigure { entity_type, input } => {
+                let body = required_json_input(input)?;
+                app.preferences_custom_entity_configure(connection, &entity_type, body)
+                    .await
+            }
+            PreferencesCommands::CustomEntityActivate { entity_type, input } => {
+                let body = required_json_input(input)?;
+                app.preferences_custom_entity_activate(connection, &entity_type, body)
+                    .await
+            }
+        },
+        Commands::Identity(command) => match command {
+            IdentityCommands::Scopes => app.identity_scopes(connection).await,
         },
         Commands::Followers(command) => match command {
             FollowersCommands::List { entity, id } => {
@@ -535,4 +614,38 @@ fn required_json_input(input: String) -> Result<Value> {
             "this command requires a JSON input payload; provide inline JSON, `@file.json`, or `@-` for stdin",
         )
     })
+}
+
+/// Parse a JSON array of `[key, value]` pairs into REST query parameters.
+fn parse_query_pairs(input: &str) -> Result<Vec<(String, String)>> {
+    let value = required_json_input(input.to_string())?;
+    let array = value.as_array().ok_or_else(|| {
+        AppError::invalid_input("query parameter input must be a JSON array of [key, value] pairs")
+            .with_invalid_field("input")
+    })?;
+
+    array
+        .iter()
+        .map(|pair| {
+            let pair = pair.as_array().ok_or_else(|| {
+                AppError::invalid_input("each query parameter must be a [key, value] array")
+                    .with_invalid_field("input")
+            })?;
+            if pair.len() != 2 {
+                return Err(AppError::invalid_input(
+                    "each query parameter must contain exactly two elements",
+                )
+                .with_invalid_field("input"));
+            }
+            let key = pair[0].as_str().ok_or_else(|| {
+                AppError::invalid_input("query parameter keys must be strings")
+                    .with_invalid_field("input")
+            })?;
+            let value = pair[1].as_str().ok_or_else(|| {
+                AppError::invalid_input("query parameter values must be strings")
+                    .with_invalid_field("input")
+            })?;
+            Ok((key.to_string(), value.to_string()))
+        })
+        .collect()
 }
