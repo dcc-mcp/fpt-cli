@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.35](https://github.com/dcc-mcp/fpt-cli/compare/v0.2.34...v0.2.35) (2026-12-20)
+
+
+### Features
+
+* integrate export, transcode and preferences REST endpoints ([#174](https://github.com/dcc-mcp/fpt-cli/issues/174)) ([dbf9775](https://github.com/dcc-mcp/fpt-cli/commit/dbf9775673b0cfa50c8570b115e1a408b3794829))
+* integrate field-level upload URL endpoint ([#180](https://github.com/dcc-mcp/fpt-cli/issues/180)) ([027b75e](https://github.com/dcc-mcp/fpt-cli/commit/027b75eb98e1e2f22b6b47f31ec921ea5da6275b))
+* integrate identity, upload and custom entity REST endpoints ([#177](https://github.com/dcc-mcp/fpt-cli/issues/177)) ([481950b](https://github.com/dcc-mcp/fpt-cli/commit/481950b14c5343c5433ebc85c37d5161992d1045))
+* integrate permission group and spec follow REST endpoints ([#179](https://github.com/dcc-mcp/fpt-cli/issues/179)) ([fe7e0c6](https://github.com/dcc-mcp/fpt-cli/commit/fe7e0c6fca77a96428523bfd24eb478a0c02a939))
+
 ## [0.2.34](https://github.com/dcc-mcp/fpt-cli/compare/v0.2.33...v0.2.34) (2026-12-20)
 
 
