@@ -1009,12 +1009,11 @@ impl RestTransport {
     }
 
     fn build_export_url(
-        &self,
         config: &ConnectionSettings,
         segments: &[&str],
         resource: &str,
     ) -> Result<Url> {
-        let mut url = self.build_url(config, "", &[])?;
+        let mut url = Self::build_url(config, "", &[])?;
         url.path_segments_mut()
             .map_err(|()| {
                 AppError::internal(format!("could not build REST URL `{resource}`"))
@@ -1044,7 +1043,7 @@ impl RestTransport {
         loop {
             attempt += 1;
             let token = self.access_token_response(config).await?;
-            let url = self.build_export_url(config, segments, resource)?;
+            let url = Self::build_export_url(config, segments, resource)?;
             let response = self
                 .client
                 .request(Method::GET, url)
