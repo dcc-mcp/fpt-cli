@@ -395,6 +395,11 @@ pub trait ShotgridTransport {
         rule_id: u64,
         body: &Value,
     ) -> Result<Value>;
+    async fn schedule_work_day_rules_set(
+        &self,
+        config: &ConnectionSettings,
+        body: &Value,
+    ) -> Result<Value>;
     async fn schedule_work_day_rules_create(
         &self,
         config: &ConnectionSettings,
@@ -2082,6 +2087,21 @@ impl ShotgridTransport for RestTransport {
         let path = format!("schedule/work_day_rules/{rule_id}");
         self.authorized_json_request(config, Method::PUT, &path, &[], Some(body))
             .await
+    }
+
+    async fn schedule_work_day_rules_set(
+        &self,
+        config: &ConnectionSettings,
+        body: &Value,
+    ) -> Result<Value> {
+        self.authorized_json_request(
+            config,
+            Method::PUT,
+            "schedule/work_day_rules",
+            &[],
+            Some(body),
+        )
+        .await
     }
 
     async fn schedule_work_day_rules_create(

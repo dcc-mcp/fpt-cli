@@ -634,6 +634,13 @@ impl ShotgridTransport for RecordingTransport {
     ) -> Result<Value> {
         Ok(json!({"rule_id": rule_id, "updated": true, "body": body}))
     }
+    async fn schedule_work_day_rules_set(
+        &self,
+        _config: &ConnectionSettings,
+        body: &Value,
+    ) -> Result<Value> {
+        Ok(json!({"set": true, "body": body}))
+    }
 
     async fn license(&self, _config: &ConnectionSettings) -> Result<Value> {
         Ok(json!({"data": {"current_users": 10, "max_users": 50}}))
@@ -1644,6 +1651,14 @@ impl ShotgridTransport for FindOneTransport {
     ) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
+    async fn schedule_work_day_rules_set(
+        &self,
+        _config: &ConnectionSettings,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
+    }
+
     async fn license(&self, _config: &ConnectionSettings) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
@@ -2477,6 +2492,14 @@ impl ShotgridTransport for NoteThreadsNotFoundTransport {
     ) -> Result<Value> {
         Ok(json!({}))
     }
+    async fn schedule_work_day_rules_set(
+        &self,
+        _config: &ConnectionSettings,
+        _body: &Value,
+    ) -> Result<Value> {
+        Ok(json!({}))
+    }
+
     async fn license(&self, _config: &ConnectionSettings) -> Result<Value> {
         Ok(json!({}))
     }
@@ -3322,6 +3345,14 @@ impl ShotgridTransport for SlowGetTransport {
     ) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
+    async fn schedule_work_day_rules_set(
+        &self,
+        _config: &ConnectionSettings,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
+    }
+
     async fn license(&self, _config: &ConnectionSettings) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
@@ -5749,6 +5780,52 @@ async fn schedule_work_day_rules_update_rejects_non_object() {
         .await
         .expect_err("non-object should be rejected");
     assert_eq!(err.envelope().code, "INVALID_INPUT");
+}
+
+#[tokio::test]
+async fn schedule_work_day_rules_set_delegates_to_transport() {
+    let app = App::new(RecordingTransport::default());
+    let body = json!({"date": "2026-04-01", "working": false, "description": "Holiday"});
+    let result = app
+        .schedule_work_day_rules_set(overrides(), body.clone())
+        .await
+        .expect("schedule_work_day_rules_set succeeds");
+    assert_eq!(result["set"], true);
+    assert_eq!(result["body"], body);
+}
+
+#[tokio::test]
+async fn schedule_work_day_rules_set_rejects_non_object() {
+    let app = App::new(RecordingTransport::default());
+    let err = app
+        .schedule_work_day_rules_set(overrides(), json!("not an object"))
+        .await
+        .expect_err("non-object should be rejected");
+    assert_eq!(err.envelope().code, "INVALID_INPUT");
+}
+
+#[tokio::test]
+async fn schedule_work_day_rules_set_rejects_missing_required_fields() {
+    let app = App::new(RecordingTransport::default());
+    let err = app
+        .schedule_work_day_rules_set(overrides(), json!({"description": "Holiday"}))
+        .await
+        .expect_err("missing required fields should be rejected");
+    assert_eq!(err.envelope().code, "INVALID_INPUT");
+    let details = err.envelope().details.expect("details present");
+    assert_eq!(details["missing_fields"], json!(["date", "working"]));
+}
+
+#[tokio::test]
+async fn schedule_work_day_rules_set_rejects_invalid_working_type() {
+    let app = App::new(RecordingTransport::default());
+    let err = app
+        .schedule_work_day_rules_set(overrides(), json!({"date": "2026-04-01", "working": "no"}))
+        .await
+        .expect_err("non-boolean working should be rejected");
+    assert_eq!(err.envelope().code, "INVALID_INPUT");
+    let details = err.envelope().details.expect("details present");
+    assert_eq!(details["missing_fields"], json!(["working"]));
 }
 
 // ---------------------------------------------------------------

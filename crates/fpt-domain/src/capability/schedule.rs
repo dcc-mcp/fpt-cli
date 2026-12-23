@@ -19,6 +19,16 @@ const SCHEDULE_WORK_DAY_RULES_UPDATE_NOTES: &[&str] = &[
     "Uses the REST PUT schedule/work_day_rules/{id} endpoint",
 ];
 
+const SCHEDULE_WORK_DAY_RULES_SET_EXAMPLES: &[&str] = &[
+    "fpt schedule work-day-rules-set --input '{\"date\":\"2026-04-01\",\"working\":false}' --site ... --auth-mode script --script-name ... --script-key ...",
+];
+
+const SCHEDULE_WORK_DAY_RULES_SET_NOTES: &[&str] = &[
+    "Update one work day rule by date (company default, user, or project)",
+    "Uses the REST PUT schedule/work_day_rules endpoint",
+    "Input requires `date` (YYYY-MM-DD) and `working` (boolean); optional `user_id`, `project_id`, `recalculate_field`, and `description`",
+];
+
 const SCHEDULE_WORK_DAY_RULES_CREATE_EXAMPLES: &[&str] = &[
     "fpt schedule work-day-rules-create --input @rule.json --site ... --auth-mode script --script-name ... --script-key ...",
 ];
@@ -74,6 +84,20 @@ pub const SCHEDULE_WORK_DAY_RULES_UPDATE_SPEC: CommandSpec = CommandSpec {
     output: "json",
     examples: SCHEDULE_WORK_DAY_RULES_UPDATE_EXAMPLES,
     notes: SCHEDULE_WORK_DAY_RULES_UPDATE_NOTES,
+};
+
+pub const SCHEDULE_WORK_DAY_RULES_SET_SPEC: CommandSpec = CommandSpec {
+    name: "schedule.work-day-rules-set",
+    summary: "Update one work day rule by date in the ShotGrid scheduling system",
+    risk: RiskLevel::Write,
+    implemented: true,
+    supports_dry_run: false,
+    preferred_transport: "rest",
+    fallback_transport: None,
+    input: "work day rule body JSON with `date` and `working`",
+    output: "json",
+    examples: SCHEDULE_WORK_DAY_RULES_SET_EXAMPLES,
+    notes: SCHEDULE_WORK_DAY_RULES_SET_NOTES,
 };
 
 pub const SCHEDULE_WORK_DAY_RULES_CREATE_SPEC: CommandSpec = CommandSpec {

@@ -760,3 +760,57 @@ fn followers_follow_entities_rejects_missing_input() {
         .failure()
         .stderr(predicate::str::contains("required"));
 }
+
+#[test]
+fn capabilities_lists_schedule_work_day_rules_set() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["capabilities", "--output", "json"]);
+
+    command
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("\"schedule.work-day-rules-set\""));
+}
+
+#[test]
+fn schedule_help_lists_work_day_rules_set_subcommand() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["schedule", "--help"]);
+
+    command
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("work-day-rules-set"));
+}
+
+#[test]
+fn inspect_schedule_work_day_rules_set_exposes_spec_put_contract() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args([
+        "inspect",
+        "command",
+        "schedule.work-day-rules-set",
+        "--output",
+        "json",
+    ]);
+
+    command
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("PUT schedule/work_day_rules"));
+}
+
+#[test]
+fn schedule_work_day_rules_set_rejects_missing_input() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.env("FPT_SITE", "https://example.shotgrid.autodesk.com");
+    command.env("FPT_AUTH_MODE", "script");
+    command.env("FPT_SCRIPT_NAME", "openclaw");
+    command.env("FPT_SCRIPT_KEY", "secret-key");
+    command.args(["schedule", "work-day-rules-set"]);
+
+    command
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("required"));
+}

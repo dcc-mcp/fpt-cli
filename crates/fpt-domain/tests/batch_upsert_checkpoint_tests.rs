@@ -559,6 +559,13 @@ impl ShotgridTransport for UpsertTransport {
     ) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
+    async fn schedule_work_day_rules_set(
+        &self,
+        _config: &fpt_domain::ConnectionSettings,
+        _body: &Value,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
+    }
 
     async fn license(&self, _config: &fpt_domain::ConnectionSettings) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
