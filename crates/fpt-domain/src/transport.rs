@@ -622,6 +622,17 @@ pub trait ShotgridTransport {
         multipart: bool,
     ) -> Result<Value>;
 
+    /// Upload raw file bytes to the presigned record upload URL returned by
+    /// `record_upload_url` (`PUT /api/{ver}/entity/{entity}/{id}/_upload`,
+    /// operation `putRecordUpload`).
+    async fn record_upload_put(
+        &self,
+        config: &ConnectionSettings,
+        upload_url: &str,
+        body: Vec<u8>,
+        content_type: Option<&str>,
+    ) -> Result<Value>;
+
     /// Complete a record-level upload via
     /// `POST /api/{ver}/entity/{entity}/{id}/_upload`.
     async fn record_upload_complete(
@@ -662,6 +673,18 @@ pub trait ShotgridTransport {
         field_name: &str,
         file_name: &str,
         multipart: bool,
+    ) -> Result<Value>;
+
+    /// Upload raw file bytes to the presigned field upload URL returned by
+    /// `field_upload_url`
+    /// (`PUT /api/{ver}/entity/{entity}/{id}/{field_name}/_upload`,
+    /// operation `putFieldUpload`).
+    async fn field_upload_put(
+        &self,
+        config: &ConnectionSettings,
+        upload_url: &str,
+        body: Vec<u8>,
+        content_type: Option<&str>,
     ) -> Result<Value>;
 
     /// Complete a field-level upload via
@@ -1177,6 +1200,74 @@ impl RestTransport {
 
             return Self::parse_response(response, TRANSPORT_REST).await;
         }
+    }
+
+    /// Send raw file bytes to a pre-signed storage URL.
+    ///
+    /// The URL comes from `links.upload` in a `GET .../_upload` response and
+    /// already carries the required signature and expiration query parameters,
+    /// so no ShotGrid Bearer token is attached to this request.
+    async fn presigned_upload_put(
+        &self,
+        config: &ConnectionSettings,
+        upload_url: &str,
+        body: Vec<u8>,
+        content_type: Option<&str>,
+        operation: &'static str,
+    ) -> Result<Value> {
+        let url = if upload_url.starts_with("http://") || upload_url.starts_with("https://") {
+            Url::parse(upload_url).map_err(|error| {
+                AppError::invalid_input(format!("invalid pre-signed upload URL: {error}"))
+                    .with_operation(operation)
+                    .with_transport(TRANSPORT_REST)
+            })?
+        } else {
+            let base = Url::parse(&format!("{}/", config.site))
+                .map_err(|error| invalid_site_url_error(&config.site, operation, error))?;
+            base.join(upload_url.trim_start_matches('/'))
+                .map_err(|error| {
+                    AppError::invalid_input(format!("invalid pre-signed upload URL: {error}"))
+                        .with_operation(operation)
+                        .with_transport(TRANSPORT_REST)
+                })?
+        };
+
+        if url.scheme() != "http" && url.scheme() != "https" {
+            return Err(AppError::invalid_input(format!(
+                "unsupported pre-signed upload URL scheme `{}`: expected http or https",
+                url.scheme()
+            ))
+            .with_operation(operation)
+            .with_transport(TRANSPORT_REST));
+        }
+
+        let request = self
+            .client
+            .request(Method::PUT, url)
+            .header(ACCEPT, "application/json")
+            .header(
+                CONTENT_TYPE,
+                content_type.unwrap_or("application/octet-stream"),
+            )
+            .body(body);
+
+        if Self::is_debug() {
+            eprintln!("[fpt-debug] PUT pre-signed upload URL");
+        }
+
+        let response = request.send().await.map_err(|error| {
+            AppError::network(format!(
+                "could not send the pre-signed upload request: {error}"
+            ))
+            .with_operation(operation)
+            .with_transport(TRANSPORT_REST)
+            .with_retryable_reason("transient network failure while uploading file bytes")
+            .retryable(true)
+        })?;
+
+        Self::parse_response(response, TRANSPORT_REST)
+            .await
+            .map_err(|error| error.with_operation(operation))
     }
 
     fn build_export_url(
@@ -2517,6 +2608,17 @@ impl ShotgridTransport for RestTransport {
             .await
     }
 
+    async fn record_upload_put(
+        &self,
+        config: &ConnectionSettings,
+        upload_url: &str,
+        body: Vec<u8>,
+        content_type: Option<&str>,
+    ) -> Result<Value> {
+        self.presigned_upload_put(config, upload_url, body, content_type, "record_upload_put")
+            .await
+    }
+
     async fn record_upload_complete(
         &self,
         config: &ConnectionSettings,
@@ -2575,6 +2677,17 @@ impl ShotgridTransport for RestTransport {
             ("multipart_upload".to_string(), multipart.to_string()),
         ];
         self.authorized_json_request(config, Method::GET, &path, &query, None)
+            .await
+    }
+
+    async fn field_upload_put(
+        &self,
+        config: &ConnectionSettings,
+        upload_url: &str,
+        body: Vec<u8>,
+        content_type: Option<&str>,
+    ) -> Result<Value> {
+        self.presigned_upload_put(config, upload_url, body, content_type, "field_upload_put")
             .await
     }
 

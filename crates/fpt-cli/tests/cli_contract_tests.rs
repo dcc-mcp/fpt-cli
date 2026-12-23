@@ -681,6 +681,56 @@ fn upload_field_url_contract_is_registered() {
 }
 
 #[test]
+fn upload_file_commands_are_registered() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["capabilities", "--output", "json"]);
+
+    command.assert().success().stdout(
+        predicate::str::contains("\"upload.record-file\"")
+            .and(predicate::str::contains("\"upload.field-file\"")),
+    );
+}
+
+#[test]
+fn upload_record_file_help_exposes_file_option() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["upload", "record-file", "--help"]);
+
+    command.assert().success().stdout(
+        predicate::str::contains("record-file")
+            .and(predicate::str::contains("--file"))
+            .and(predicate::str::contains("--display-name")),
+    );
+}
+
+#[test]
+fn upload_field_file_help_exposes_file_option() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["upload", "field-file", "--help"]);
+
+    command.assert().success().stdout(
+        predicate::str::contains("field-file")
+            .and(predicate::str::contains("--file"))
+            .and(predicate::str::contains("--display-name")),
+    );
+}
+
+#[test]
+fn upload_record_file_requires_file_option() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.env("FPT_SITE", "https://example.shotgrid.autodesk.com");
+    command.env("FPT_AUTH_MODE", "script");
+    command.env("FPT_SCRIPT_NAME", "openclaw");
+    command.env("FPT_SCRIPT_KEY", "secret-key");
+    command.args(["upload", "record-file", "Shot", "123"]);
+
+    command
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("--file"));
+}
+
+#[test]
 fn capabilities_lists_permission_group_commands() {
     let mut command = Command::cargo_bin("fpt").expect("binary exists");
     command.args(["capabilities", "--output", "json"]);
