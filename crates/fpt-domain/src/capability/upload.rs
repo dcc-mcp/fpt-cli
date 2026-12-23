@@ -149,6 +149,31 @@ pub const RECORD_UPLOAD_URL_SPEC: CommandSpec = CommandSpec {
     notes: RECORD_UPLOAD_URL_NOTES,
 };
 
+const RECORD_UPLOAD_FILE_EXAMPLES: &[&str] = &[
+    "fpt upload record-file Shot 123 --file ./movie.mp4 --site ... --auth-mode script --script-name ... --script-key ...",
+    "fpt upload record-file Shot 123 --file ./movie.mp4 --display-name 'Final Cut' --site ...",
+];
+
+const RECORD_UPLOAD_FILE_NOTES: &[&str] = &[
+    "Performs the full record upload flow: GET /entity/{entity}/{id}/_upload, PUT file bytes to the pre-signed URL (putRecordUpload), then POST /entity/{entity}/{id}/_upload to complete",
+    "The local file is read by fpt; no external HTTP PUT step is needed",
+    "Pass --display-name to set an optional Attachment display name in upload_data",
+];
+
+pub const RECORD_UPLOAD_FILE_SPEC: CommandSpec = CommandSpec {
+    name: "upload.record-file",
+    summary: "Upload a local file to an entity record",
+    risk: RiskLevel::Write,
+    implemented: true,
+    supports_dry_run: false,
+    preferred_transport: "rest",
+    fallback_transport: None,
+    input: "entity + id + --file <local path> + optional --display-name",
+    output: "json upload completion response",
+    examples: RECORD_UPLOAD_FILE_EXAMPLES,
+    notes: RECORD_UPLOAD_FILE_NOTES,
+};
+
 const RECORD_UPLOAD_COMPLETE_EXAMPLES: &[&str] =
     &["fpt upload record-complete Shot 123 --input '{\"filename\":\"movie.mp4\"}' --site ..."];
 
@@ -239,6 +264,31 @@ pub const FIELD_UPLOAD_URL_SPEC: CommandSpec = CommandSpec {
     output: "json upload parameters",
     examples: FIELD_UPLOAD_URL_EXAMPLES,
     notes: FIELD_UPLOAD_URL_NOTES,
+};
+
+const FIELD_UPLOAD_FILE_EXAMPLES: &[&str] = &[
+    "fpt upload field-file Shot 123 sg_uploaded_movie --file ./movie.mp4 --site ... --auth-mode script --script-name ... --script-key ...",
+    "fpt upload field-file Shot 123 sg_uploaded_movie --file ./movie.mp4 --display-name 'Final Cut' --site ...",
+];
+
+const FIELD_UPLOAD_FILE_NOTES: &[&str] = &[
+    "Performs the full field upload flow: GET /entity/{entity}/{id}/{field}/_upload, PUT file bytes to the pre-signed URL (putFieldUpload), then POST /entity/{entity}/{id}/{field}/_upload to complete",
+    "The local file is read by fpt; no external HTTP PUT step is needed",
+    "Pass --display-name to set an optional Attachment display name in upload_data",
+];
+
+pub const FIELD_UPLOAD_FILE_SPEC: CommandSpec = CommandSpec {
+    name: "upload.field-file",
+    summary: "Upload a local file to an entity field",
+    risk: RiskLevel::Write,
+    implemented: true,
+    supports_dry_run: false,
+    preferred_transport: "rest",
+    fallback_transport: None,
+    input: "entity + id + field_name + --file <local path> + optional --display-name",
+    output: "json upload completion response",
+    examples: FIELD_UPLOAD_FILE_EXAMPLES,
+    notes: FIELD_UPLOAD_FILE_NOTES,
 };
 
 const FIELD_UPLOAD_COMPLETE_EXAMPLES: &[&str] = &[

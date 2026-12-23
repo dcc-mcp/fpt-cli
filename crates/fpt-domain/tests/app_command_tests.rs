@@ -82,10 +82,12 @@ struct RecordedState {
     custom_entity_configures: Vec<(String, Value)>,
     custom_entity_activations: Vec<(String, Value)>,
     record_upload_url_calls: Vec<(String, u64, String, bool)>,
+    record_upload_put_calls: Vec<(String, Vec<u8>, Option<String>)>,
     record_upload_complete_calls: Vec<(String, u64, Value)>,
     record_upload_multipart_calls: Vec<RecordMultipartCall>,
     record_upload_abort_calls: Vec<(String, u64, Value)>,
     field_upload_url_calls: Vec<(String, u64, String, String, bool)>,
+    field_upload_put_calls: Vec<(String, Vec<u8>, Option<String>)>,
     field_upload_complete_calls: Vec<(String, u64, String, String, Value)>,
     field_upload_multipart_calls: Vec<FieldMultipartCall>,
     field_upload_abort_calls: Vec<(String, u64, String, Value)>,
@@ -941,7 +943,21 @@ impl ShotgridTransport for RecordingTransport {
             .expect("state lock")
             .record_upload_url_calls
             .push((entity.to_string(), id, file_name.to_string(), multipart));
-        Ok(json!({"url": "https://example.test/upload"}))
+        Ok(json!({
+            "url": "https://example.test/upload",
+            "data": {
+                "timestamp": "2026-12-23T00:00:00Z",
+                "upload_type": "Attachment",
+                "upload_id": null,
+                "storage_service": "sg",
+                "original_filename": file_name,
+                "multipart_upload": false
+            },
+            "links": {
+                "upload": "https://example.test/upload?filename=movie.mp4&signature=sig",
+                "complete_upload": "/api/v1.1/entity/{entity}/{id}/_upload"
+            }
+        }))
     }
 
     async fn record_upload_complete(
@@ -972,6 +988,44 @@ impl ShotgridTransport for RecordingTransport {
             .record_upload_multipart_calls
             .push((entity.to_string(), id, params.to_vec()));
         Ok(json!({"url": "https://example.test/part"}))
+    }
+
+    async fn record_upload_put(
+        &self,
+        _config: &ConnectionSettings,
+        upload_url: &str,
+        body: Vec<u8>,
+        content_type: Option<&str>,
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .record_upload_put_calls
+            .push((
+                upload_url.to_string(),
+                body,
+                content_type.map(str::to_string),
+            ));
+        Ok(json!({"data": {"upload_id": "upload-123", "original_filename": "movie.mp4"}}))
+    }
+
+    async fn field_upload_put(
+        &self,
+        _config: &ConnectionSettings,
+        upload_url: &str,
+        body: Vec<u8>,
+        content_type: Option<&str>,
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .field_upload_put_calls
+            .push((
+                upload_url.to_string(),
+                body,
+                content_type.map(str::to_string),
+            ));
+        Ok(json!({"data": {"upload_id": "upload-456", "original_filename": "movie.mp4"}}))
     }
 
     async fn record_upload_abort(
@@ -1009,7 +1063,21 @@ impl ShotgridTransport for RecordingTransport {
                 file_name.to_string(),
                 multipart,
             ));
-        Ok(json!({"url": "https://example.test/field-upload"}))
+        Ok(json!({
+            "url": "https://example.test/field-upload",
+            "data": {
+                "timestamp": "2026-12-23T00:00:00Z",
+                "upload_type": "Attachment",
+                "upload_id": null,
+                "storage_service": "sg",
+                "original_filename": file_name,
+                "multipart_upload": false
+            },
+            "links": {
+                "upload": "https://example.test/field-upload?filename=movie.mp4&signature=sig",
+                "complete_upload": "/api/v1.1/entity/{entity}/{id}/{field_name}/_upload"
+            }
+        }))
     }
 
     async fn field_upload_complete(
@@ -1905,6 +1973,30 @@ impl ShotgridTransport for FindOneTransport {
         ))
     }
 
+    async fn record_upload_put(
+        &self,
+        _config: &ConnectionSettings,
+        _upload_url: &str,
+        _body: Vec<u8>,
+        _content_type: Option<&str>,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn field_upload_put(
+        &self,
+        _config: &ConnectionSettings,
+        _upload_url: &str,
+        _body: Vec<u8>,
+        _content_type: Option<&str>,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
     async fn record_upload_abort(
         &self,
         _config: &ConnectionSettings,
@@ -2740,6 +2832,30 @@ impl ShotgridTransport for NoteThreadsNotFoundTransport {
         _entity: &str,
         _id: u64,
         _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn record_upload_put(
+        &self,
+        _config: &ConnectionSettings,
+        _upload_url: &str,
+        _body: Vec<u8>,
+        _content_type: Option<&str>,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn field_upload_put(
+        &self,
+        _config: &ConnectionSettings,
+        _upload_url: &str,
+        _body: Vec<u8>,
+        _content_type: Option<&str>,
     ) -> Result<Value> {
         Err(fpt_core::AppError::unsupported(
             "not implemented in test transport",
@@ -3593,6 +3709,30 @@ impl ShotgridTransport for SlowGetTransport {
         _entity: &str,
         _id: u64,
         _params: &[(String, String)],
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn record_upload_put(
+        &self,
+        _config: &ConnectionSettings,
+        _upload_url: &str,
+        _body: Vec<u8>,
+        _content_type: Option<&str>,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn field_upload_put(
+        &self,
+        _config: &ConnectionSettings,
+        _upload_url: &str,
+        _body: Vec<u8>,
+        _content_type: Option<&str>,
     ) -> Result<Value> {
         Err(fpt_core::AppError::unsupported(
             "not implemented in test transport",
@@ -6435,6 +6575,141 @@ async fn upload_family_delegates_to_transport() {
     assert_eq!(state.field_upload_complete_calls.len(), 1);
     assert_eq!(state.field_upload_multipart_calls.len(), 1);
     assert_eq!(state.field_upload_abort_calls.len(), 1);
+}
+
+fn write_temp_upload_file(label: &str, bytes: &[u8]) -> std::path::PathBuf {
+    let path = std::env::temp_dir().join(format!(
+        "fpt-upload-test-{}-{label}.mp4",
+        std::process::id()
+    ));
+    std::fs::write(&path, bytes).expect("write temp upload file");
+    path
+}
+
+#[tokio::test]
+async fn record_upload_file_performs_full_presigned_flow() {
+    let path = write_temp_upload_file("record", b"binary-payload-123");
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+
+    let result = app
+        .record_upload_file(
+            overrides(),
+            "Shot",
+            42,
+            path.to_str().expect("utf-8 path"),
+            Some("Final Cut"),
+        )
+        .await
+        .expect("record_upload_file succeeds");
+    let _ = std::fs::remove_file(&path);
+
+    assert_eq!(result["created"], true);
+    let state = transport.snapshot();
+    assert_eq!(
+        state.record_upload_url_calls,
+        vec![(
+            "Shot".to_string(),
+            42,
+            path.file_name().unwrap().to_string_lossy().into_owned(),
+            false
+        )]
+    );
+    assert_eq!(state.record_upload_put_calls.len(), 1);
+    assert_eq!(
+        state.record_upload_put_calls[0].0,
+        "https://example.test/upload?filename=movie.mp4&signature=sig"
+    );
+    assert_eq!(state.record_upload_put_calls[0].1, b"binary-payload-123");
+    assert_eq!(state.record_upload_put_calls[0].2, None);
+
+    assert_eq!(state.record_upload_complete_calls.len(), 1);
+    let (entity, id, body) = &state.record_upload_complete_calls[0];
+    assert_eq!(entity, "Shot");
+    assert_eq!(*id, 42);
+    assert_eq!(body["upload_info"]["upload_id"], "upload-123");
+    assert_eq!(body["upload_info"]["storage_service"], "sg");
+    assert_eq!(body["upload_data"]["display_name"], "Final Cut");
+}
+
+#[tokio::test]
+async fn field_upload_file_performs_full_presigned_flow() {
+    let path = write_temp_upload_file("field", b"field-bytes");
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+
+    let result = app
+        .field_upload_file(
+            overrides(),
+            "Version",
+            77,
+            "sg_uploaded_movie",
+            path.to_str().expect("utf-8 path"),
+            None,
+        )
+        .await
+        .expect("field_upload_file succeeds");
+    let _ = std::fs::remove_file(&path);
+
+    assert_eq!(result["created"], true);
+    let state = transport.snapshot();
+    assert_eq!(state.field_upload_url_calls.len(), 1);
+    assert_eq!(state.field_upload_url_calls[0].2, "sg_uploaded_movie");
+    assert!(!state.field_upload_url_calls[0].4);
+    assert_eq!(state.field_upload_put_calls.len(), 1);
+    assert_eq!(state.field_upload_put_calls[0].1, b"field-bytes");
+    assert_eq!(state.field_upload_complete_calls.len(), 1);
+    let (_, _, field_name, _, body) = &state.field_upload_complete_calls[0];
+    assert_eq!(field_name, "sg_uploaded_movie");
+    assert_eq!(body["upload_info"]["upload_id"], "upload-456");
+    assert_eq!(body["upload_data"], json!({}));
+}
+
+#[tokio::test]
+async fn record_upload_file_rejects_missing_local_file() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+
+    let error = app
+        .record_upload_file(
+            overrides(),
+            "Shot",
+            42,
+            "C:/definitely/missing/fpt-upload-file.mp4",
+            None,
+        )
+        .await
+        .expect_err("missing file must fail before any network call");
+
+    assert!(error.to_string().contains("could not read upload file"));
+    let state = transport.snapshot();
+    assert!(state.record_upload_url_calls.is_empty());
+    assert!(state.record_upload_put_calls.is_empty());
+    assert!(state.record_upload_complete_calls.is_empty());
+}
+
+#[tokio::test]
+async fn field_upload_file_rejects_missing_local_file() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+
+    let error = app
+        .field_upload_file(
+            overrides(),
+            "Shot",
+            42,
+            "sg_uploaded_movie",
+            "C:/definitely/missing/fpt-upload-file.mp4",
+            None,
+        )
+        .await
+        .expect_err("missing file must fail before any network call");
+
+    assert!(error.to_string().contains("could not read upload file"));
+    let state = transport.snapshot();
+    assert!(state.field_upload_url_calls.is_empty());
+    assert!(state.field_upload_put_calls.is_empty());
+    assert!(state.field_upload_complete_calls.is_empty());
 }
 
 // ---------------------------------------------------------------------------

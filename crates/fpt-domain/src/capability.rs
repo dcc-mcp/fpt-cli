@@ -117,10 +117,12 @@ static COMMANDS: &[CommandSpec] = &[
     // Upload / download
     upload::UPLOAD_URL_SPEC,
     upload::RECORD_UPLOAD_URL_SPEC,
+    upload::RECORD_UPLOAD_FILE_SPEC,
     upload::RECORD_UPLOAD_COMPLETE_SPEC,
     upload::RECORD_UPLOAD_MULTIPART_SPEC,
     upload::RECORD_UPLOAD_ABORT_SPEC,
     upload::FIELD_UPLOAD_URL_SPEC,
+    upload::FIELD_UPLOAD_FILE_SPEC,
     upload::FIELD_UPLOAD_COMPLETE_SPEC,
     upload::FIELD_UPLOAD_MULTIPART_SPEC,
     upload::FIELD_UPLOAD_ABORT_SPEC,

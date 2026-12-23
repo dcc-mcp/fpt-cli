@@ -368,6 +368,15 @@ pub async fn run(cli: Cli) -> Result<Value> {
                 app.record_upload_url(connection, &entity, id, &file_name, multipart)
                     .await
             }
+            UploadCommands::RecordFile {
+                entity,
+                id,
+                file,
+                display_name,
+            } => {
+                app.record_upload_file(connection, &entity, id, &file, display_name.as_deref())
+                    .await
+            }
             UploadCommands::RecordComplete { entity, id, input } => {
                 let body = required_json_input(input)?;
                 app.record_upload_complete(connection, &entity, id, body)
@@ -391,6 +400,23 @@ pub async fn run(cli: Cli) -> Result<Value> {
             } => {
                 app.field_upload_url(connection, &entity, id, &field_name, &file_name, multipart)
                     .await
+            }
+            UploadCommands::FieldFile {
+                entity,
+                id,
+                field_name,
+                file,
+                display_name,
+            } => {
+                app.field_upload_file(
+                    connection,
+                    &entity,
+                    id,
+                    &field_name,
+                    &file,
+                    display_name.as_deref(),
+                )
+                .await
             }
             UploadCommands::FieldComplete {
                 entity,

@@ -652,6 +652,18 @@ pub enum UploadCommands {
         #[arg(long, help = "Request a multipart upload URL for large files")]
         multipart: bool,
     },
+    #[command(
+        name = "record-file",
+        about = "Upload a local file to an entity record"
+    )]
+    RecordFile {
+        entity: String,
+        id: u64,
+        #[arg(long, help = "Path to the local file to upload")]
+        file: String,
+        #[arg(long, help = "Optional display name for the Attachment")]
+        display_name: Option<String>,
+    },
     #[command(name = "record-complete", about = "Complete a record-level upload")]
     RecordComplete {
         entity: String,
@@ -684,6 +696,16 @@ pub enum UploadCommands {
         file_name: String,
         #[arg(long, help = "Request a multipart upload URL for large files")]
         multipart: bool,
+    },
+    #[command(name = "field-file", about = "Upload a local file to an entity field")]
+    FieldFile {
+        entity: String,
+        id: u64,
+        field_name: String,
+        #[arg(long, help = "Path to the local file to upload")]
+        file: String,
+        #[arg(long, help = "Optional display name for the Attachment")]
+        display_name: Option<String>,
     },
     #[command(name = "field-complete", about = "Complete a field-level upload")]
     FieldComplete {

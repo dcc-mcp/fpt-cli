@@ -820,6 +820,30 @@ impl ShotgridTransport for UpsertTransport {
         ))
     }
 
+    async fn record_upload_put(
+        &self,
+        _config: &ConnectionSettings,
+        _upload_url: &str,
+        _body: Vec<u8>,
+        _content_type: Option<&str>,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
+    async fn field_upload_put(
+        &self,
+        _config: &ConnectionSettings,
+        _upload_url: &str,
+        _body: Vec<u8>,
+        _content_type: Option<&str>,
+    ) -> Result<Value> {
+        Err(fpt_core::AppError::unsupported(
+            "not implemented in test transport",
+        ))
+    }
+
     async fn record_upload_abort(
         &self,
         _config: &ConnectionSettings,
