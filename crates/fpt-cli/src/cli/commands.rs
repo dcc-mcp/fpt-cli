@@ -1010,6 +1010,14 @@ pub enum ScheduleCommands {
         #[arg(long)]
         input: String,
     },
+    #[command(
+        name = "work-day-rules-set",
+        about = "Update one work day rule by date (PUT /schedule/work_day_rules)"
+    )]
+    Set {
+        #[arg(long)]
+        input: String,
+    },
     #[command(name = "work-day-rules-create", about = "Create a new work day rule")]
     Create {
         #[arg(long)]

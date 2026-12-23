@@ -571,6 +571,10 @@ pub async fn run(cli: Cli) -> Result<Value> {
                 app.schedule_work_day_rules_update(connection, rule_id, body)
                     .await
             }
+            ScheduleCommands::Set { input } => {
+                let body = required_json_input(input)?;
+                app.schedule_work_day_rules_set(connection, body).await
+            }
             ScheduleCommands::Create { input } => {
                 let body = required_json_input(input)?;
                 app.schedule_work_day_rules_create(connection, body).await

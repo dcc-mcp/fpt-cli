@@ -318,6 +318,14 @@ impl ShotgridTransport for RecordingTransport {
     ) -> Result<Value> {
         Ok(json!({}))
     }
+    async fn schedule_work_day_rules_set(
+        &self,
+        _: &ConnectionSettings,
+        _: &Value,
+    ) -> Result<Value> {
+        Ok(json!({}))
+    }
+
     async fn license(&self, _: &ConnectionSettings) -> Result<Value> {
         Ok(json!({}))
     }

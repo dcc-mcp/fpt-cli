@@ -290,3 +290,31 @@ async fn field_upload_family_uses_expected_methods_and_paths() {
     multipart.assert_calls(1);
     abort.assert_calls(1);
 }
+
+#[tokio::test]
+async fn schedule_work_day_rules_set_uses_spec_put_path() {
+    let server = MockServer::start();
+    let _auth = mock_auth(&server);
+    let body = json!({
+        "date": "2026-04-01",
+        "working": false,
+        "user_id": 5,
+        "description": "Studio holiday"
+    });
+    let mock = server.mock(|when, then| {
+        when.method(PUT)
+            .path("/api/v1.1/schedule/work_day_rules")
+            .header("authorization", "Bearer token-123")
+            .json_body(body.clone());
+        then.status(200)
+            .header("content-type", "application/json")
+            .json_body(json_response());
+    });
+
+    let response = RestTransport::default()
+        .schedule_work_day_rules_set(&script_config(&server), &body)
+        .await
+        .expect("schedule work day rules set succeeds");
+    assert_eq!(response["data"]["ok"], true);
+    mock.assert_calls(1);
+}
