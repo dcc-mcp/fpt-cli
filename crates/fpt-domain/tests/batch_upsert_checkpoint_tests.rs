@@ -82,7 +82,11 @@ impl ShotgridTransport for UpsertTransport {
         Err(AppError::not_implemented("unused"))
     }
 
-    async fn schema_entities(&self, _config: &fpt_domain::ConnectionSettings) -> Result<Value> {
+    async fn schema_entities(
+        &self,
+        _config: &fpt_domain::ConnectionSettings,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
 
@@ -90,6 +94,7 @@ impl ShotgridTransport for UpsertTransport {
         &self,
         _config: &fpt_domain::ConnectionSettings,
         _entity: &str,
+        _params: &[(String, String)],
     ) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
@@ -247,7 +252,11 @@ impl ShotgridTransport for UpsertTransport {
         Err(AppError::not_implemented("unused"))
     }
 
-    async fn preferences_get(&self, _config: &fpt_domain::ConnectionSettings) -> Result<Value> {
+    async fn preferences_get(
+        &self,
+        _config: &fpt_domain::ConnectionSettings,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
 
@@ -330,6 +339,7 @@ impl ShotgridTransport for UpsertTransport {
         _config: &fpt_domain::ConnectionSettings,
         _entity: &str,
         _field_name: &str,
+        _params: &[(String, String)],
     ) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
@@ -391,6 +401,7 @@ impl ShotgridTransport for UpsertTransport {
         &self,
         _config: &fpt_domain::ConnectionSettings,
         _entity: &str,
+        _params: &[(String, String)],
     ) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
@@ -749,6 +760,17 @@ impl ShotgridTransport for UpsertTransport {
         Err(fpt_core::AppError::unsupported(
             "not implemented in test transport",
         ))
+    }
+    async fn entity_field_download(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _alt: &str,
+        _range: Option<&str>,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
     }
 
     async fn preferences_custom_entity_config_read(

@@ -49,6 +49,47 @@ where
             .await
     }
 
+    /// Download a file/attachment field via
+    /// `GET /entity/{entity}/{id}/{field_name}?alt={original|thumbnail}`.
+    pub async fn entity_field_download(
+        &self,
+        overrides: ConnectionOverrides,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+        alt: &str,
+        range: Option<&str>,
+    ) -> Result<Value> {
+        validate_entity_type(entity)?;
+        if field_name.trim().is_empty() {
+            return Err(AppError::invalid_input("field_name must not be empty")
+                .with_operation("entity_field_download")
+                .with_invalid_field("field_name"));
+        }
+        if !matches!(alt, "original" | "thumbnail") {
+            return Err(
+                AppError::invalid_input("`alt` must be either `original` or `thumbnail`")
+                    .with_operation("entity_field_download")
+                    .with_invalid_field("alt")
+                    .with_allowed_values(["original", "thumbnail"]),
+            );
+        }
+        if let Some(range) = range
+            && (!range.starts_with("bytes=") || range.contains(['\r', '\n']))
+        {
+            return Err(AppError::invalid_input(
+                "`range` must be a byte range header like `bytes=0-100`",
+            )
+            .with_operation("entity_field_download")
+            .with_invalid_field("range")
+            .with_expected_shape("a byte range header such as `bytes=0-100`"));
+        }
+        let config = ConnectionSettings::resolve(overrides)?;
+        self.transport
+            .entity_field_download(&config, entity, id, field_name, alt, range)
+            .await
+    }
+
     pub async fn entity_find(
         &self,
         overrides: ConnectionOverrides,

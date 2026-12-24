@@ -104,6 +104,32 @@ pub const ENTITY_FIELD_READ_SPEC: CommandSpec = CommandSpec {
     notes: ENTITY_FIELD_READ_NOTES,
 };
 
+const ENTITY_FIELD_DOWNLOAD_EXAMPLES: &[&str] = &[
+    "fpt entity field-download Shot 123 sg_uploaded_movie --alt original --site ...",
+    "fpt entity field-download Shot 123 sg_uploaded_movie --alt thumbnail --range 'bytes=0-100' --site ...",
+];
+
+const ENTITY_FIELD_DOWNLOAD_NOTES: &[&str] = &[
+    "Uses the REST endpoint GET /entity/{entity}/{id}/{field_name}?alt={original|thumbnail}",
+    "Downloads the file payload instead of field metadata; --alt defaults to original",
+    "Optional --range sends an HTTP Range header such as bytes=0-100",
+    "Returns a JSON envelope with content_type, size, and base64-encoded data_base64",
+];
+
+pub const ENTITY_FIELD_DOWNLOAD_SPEC: CommandSpec = CommandSpec {
+    name: "entity.field-download",
+    summary: "Download the file payload of an attachment or image field",
+    risk: RiskLevel::Read,
+    implemented: true,
+    supports_dry_run: false,
+    preferred_transport: "rest",
+    fallback_transport: None,
+    input: "entity + id + field_name + --alt + optional --range",
+    output: "json",
+    examples: ENTITY_FIELD_DOWNLOAD_EXAMPLES,
+    notes: ENTITY_FIELD_DOWNLOAD_NOTES,
+};
+
 pub const ENTITY_FIND_SPEC: CommandSpec = CommandSpec {
     name: "entity.find",
     summary: "Query a collection of entity records",

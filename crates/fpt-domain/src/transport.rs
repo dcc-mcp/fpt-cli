@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use fpt_core::{AppError, Result, RiskLevel};
-use reqwest::header::{ACCEPT, CONTENT_TYPE};
+use reqwest::header::{ACCEPT, CONTENT_TYPE, RANGE};
 use reqwest::{Client, Method, Response, StatusCode};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -110,8 +110,17 @@ struct CachedAccessToken {
 pub trait ShotgridTransport {
     async fn auth_test(&self, config: &ConnectionSettings) -> Result<Value>;
     async fn server_info(&self, site: &str) -> Result<Value>;
-    async fn schema_entities(&self, config: &ConnectionSettings) -> Result<Value>;
-    async fn schema_fields(&self, config: &ConnectionSettings, entity: &str) -> Result<Value>;
+    async fn schema_entities(
+        &self,
+        config: &ConnectionSettings,
+        params: &[(String, String)],
+    ) -> Result<Value>;
+    async fn schema_fields(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        params: &[(String, String)],
+    ) -> Result<Value>;
     async fn entity_get(
         &self,
         config: &ConnectionSettings,
@@ -187,7 +196,11 @@ pub trait ShotgridTransport {
         config: &ConnectionSettings,
         params: &[(String, String)],
     ) -> Result<Value>;
-    async fn preferences_get(&self, config: &ConnectionSettings) -> Result<Value>;
+    async fn preferences_get(
+        &self,
+        config: &ConnectionSettings,
+        params: &[(String, String)],
+    ) -> Result<Value>;
     async fn entity_followers(
         &self,
         config: &ConnectionSettings,
@@ -254,6 +267,7 @@ pub trait ShotgridTransport {
         config: &ConnectionSettings,
         entity: &str,
         field_name: &str,
+        params: &[(String, String)],
     ) -> Result<Value>;
     async fn work_schedule_update(
         &self,
@@ -286,7 +300,12 @@ pub trait ShotgridTransport {
         config: &ConnectionSettings,
         project_id: u64,
     ) -> Result<Value>;
-    async fn schema_entity_read(&self, config: &ConnectionSettings, entity: &str) -> Result<Value>;
+    async fn schema_entity_read(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        params: &[(String, String)],
+    ) -> Result<Value>;
     async fn schema_entity_update(
         &self,
         config: &ConnectionSettings,
@@ -583,6 +602,21 @@ pub trait ShotgridTransport {
         entity: &str,
         id: u64,
         field_name: &str,
+    ) -> Result<Value>;
+
+    /// Download the file associated with a file/attachment field via
+    /// `GET /api/{ver}/entity/{entity}/{id}/{field_name}?alt={original|thumbnail}`.
+    ///
+    /// Returns a JSON envelope with the response content type, byte length, and
+    /// base64-encoded body so the CLI's structured JSON output contract is kept.
+    async fn entity_field_download(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+        alt: &str,
+        range: Option<&str>,
     ) -> Result<Value>;
 
     /// Read a custom entity's configuration via
@@ -1202,6 +1236,79 @@ impl RestTransport {
         }
     }
 
+    /// Send an authenticated REST request whose response is a binary file
+    /// (for example `GET /entity/{entity}/{id}/{field_name}?alt=original`).
+    ///
+    /// The binary body is wrapped in a JSON envelope with base64-encoded data
+    /// so every CLI command keeps a structured JSON output contract.
+    async fn authorized_binary_request(
+        &self,
+        config: &ConnectionSettings,
+        method: Method,
+        path: &str,
+        query: &[(String, String)],
+        range: Option<&str>,
+        operation: &'static str,
+    ) -> Result<Value> {
+        let debug = Self::is_debug();
+        let max_attempts = Self::max_retry_attempts();
+        let mut attempt = 0u32;
+        loop {
+            attempt += 1;
+            let token = self.access_token_response(config).await?;
+            let url = Self::build_url(config, path, query)?;
+            let mut request = self
+                .client
+                .request(method.clone(), url)
+                .header(ACCEPT, "*/*")
+                .bearer_auth(token.access_token);
+            if let Some(range) = range {
+                request = request.header(RANGE, range);
+            }
+
+            let response = request.send().await.map_err(|error| {
+                AppError::network(format!("could not send the ShotGrid REST request: {error}"))
+                    .with_operation(operation)
+                    .with_transport(TRANSPORT_REST)
+                    .with_resource(path)
+                    .with_retryable_reason("transient network failure while sending a REST request")
+                    .retryable(true)
+            })?;
+
+            let status = response.status();
+            if Self::should_retry_rate_limit(status, attempt, max_attempts, debug).await {
+                continue;
+            }
+
+            if !status.is_success() {
+                return Self::parse_response(response, TRANSPORT_REST).await;
+            }
+
+            let content_type = response
+                .headers()
+                .get(CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or("application/octet-stream")
+                .to_string();
+            let bytes = response.bytes().await.map_err(|error| {
+                AppError::network(format!(
+                    "could not read ShotGrid {TRANSPORT_REST} response body: {error}"
+                ))
+                .with_operation(operation)
+                .with_transport(TRANSPORT_REST)
+                .with_resource(path)
+                .with_retryable_reason("transient network failure while reading the response body")
+                .retryable(true)
+            })?;
+
+            return Ok(json!({
+                "content_type": content_type,
+                "size": bytes.len(),
+                "data_base64": base64_encode(&bytes),
+            }));
+        }
+    }
+
     /// Send raw file bytes to a pre-signed storage URL.
     ///
     /// The URL comes from `links.upload` in a `GET .../_upload` response and
@@ -1547,17 +1654,26 @@ impl ShotgridTransport for RestTransport {
         self.rpc_request(site, "info", Vec::new()).await
     }
 
-    async fn schema_entities(&self, config: &ConnectionSettings) -> Result<Value> {
-        self.authorized_json_request(config, Method::GET, "schema", &[], None)
+    async fn schema_entities(
+        &self,
+        config: &ConnectionSettings,
+        params: &[(String, String)],
+    ) -> Result<Value> {
+        self.authorized_json_request(config, Method::GET, "schema", params, None)
             .await
     }
 
-    async fn schema_fields(&self, config: &ConnectionSettings, entity: &str) -> Result<Value> {
+    async fn schema_fields(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        params: &[(String, String)],
+    ) -> Result<Value> {
         self.authorized_json_request(
             config,
             Method::GET,
             &format!("schema/{entity}/fields"),
-            &[],
+            params,
             None,
         )
         .await
@@ -1771,8 +1887,12 @@ impl ShotgridTransport for RestTransport {
         .await
     }
 
-    async fn preferences_get(&self, config: &ConnectionSettings) -> Result<Value> {
-        self.authorized_json_request(config, Method::GET, "preferences", &[], None)
+    async fn preferences_get(
+        &self,
+        config: &ConnectionSettings,
+        params: &[(String, String)],
+    ) -> Result<Value> {
+        self.authorized_json_request(config, Method::GET, "preferences", params, None)
             .await
     }
 
@@ -1896,9 +2016,10 @@ impl ShotgridTransport for RestTransport {
         config: &ConnectionSettings,
         entity: &str,
         field_name: &str,
+        params: &[(String, String)],
     ) -> Result<Value> {
         let path = format!("schema/{entity}/fields/{field_name}");
-        self.authorized_json_request(config, Method::GET, &path, &[], None)
+        self.authorized_json_request(config, Method::GET, &path, params, None)
             .await
     }
 
@@ -1969,9 +2090,14 @@ impl ShotgridTransport for RestTransport {
             .await
     }
 
-    async fn schema_entity_read(&self, config: &ConnectionSettings, entity: &str) -> Result<Value> {
+    async fn schema_entity_read(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        params: &[(String, String)],
+    ) -> Result<Value> {
         let path = format!("schema/{entity}");
-        self.authorized_json_request(config, Method::GET, &path, &[], None)
+        self.authorized_json_request(config, Method::GET, &path, params, None)
             .await
     }
 
@@ -2533,6 +2659,28 @@ impl ShotgridTransport for RestTransport {
             .await
     }
 
+    async fn entity_field_download(
+        &self,
+        config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+        alt: &str,
+        range: Option<&str>,
+    ) -> Result<Value> {
+        let path = format!("{}/{field_name}", entity_instance_path(entity, id));
+        let query = vec![("alt".to_string(), alt.to_string())];
+        self.authorized_binary_request(
+            config,
+            Method::GET,
+            &path,
+            &query,
+            range,
+            "entity_field_download",
+        )
+        .await
+    }
+
     async fn preferences_custom_entity_config_read(
         &self,
         config: &ConnectionSettings,
@@ -2797,6 +2945,31 @@ fn invalid_site_url_error(site: &str, operation: &str, error: url::ParseError) -
 /// Build the query parameters used by the schema revive endpoints.
 fn revive_query() -> Vec<(String, String)> {
     vec![("revive".to_string(), "true".to_string())]
+}
+
+/// Encode raw bytes as standard base64 (RFC 4648) without an extra dependency.
+fn base64_encode(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b0 = u32::from(chunk[0]);
+        let b1 = u32::from(chunk.get(1).copied().unwrap_or(0));
+        let b2 = u32::from(chunk.get(2).copied().unwrap_or(0));
+        let triple = (b0 << 16) | (b1 << 8) | b2;
+        out.push(ALPHABET[((triple >> 18) & 0x3f) as usize] as char);
+        out.push(ALPHABET[((triple >> 12) & 0x3f) as usize] as char);
+        out.push(if chunk.len() > 1 {
+            ALPHABET[((triple >> 6) & 0x3f) as usize] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            ALPHABET[(triple & 0x3f) as usize] as char
+        } else {
+            '='
+        });
+    }
+    out
 }
 
 /// Convert a `ShotGrid` entity type name (e.g. `"HumanUser"`, `"CustomEntity01"`)

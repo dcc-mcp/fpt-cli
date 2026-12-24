@@ -36,10 +36,19 @@ impl ShotgridTransport for RecordingTransport {
     async fn server_info(&self, _: &str) -> Result<Value> {
         Ok(json!({}))
     }
-    async fn schema_entities(&self, _: &ConnectionSettings) -> Result<Value> {
+    async fn schema_entities(
+        &self,
+        _: &ConnectionSettings,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
         Ok(json!({}))
     }
-    async fn schema_fields(&self, _: &ConnectionSettings, _: &str) -> Result<Value> {
+    async fn schema_fields(
+        &self,
+        _: &ConnectionSettings,
+        _: &str,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
         Ok(json!({}))
     }
     async fn entity_get(
@@ -115,7 +124,11 @@ impl ShotgridTransport for RecordingTransport {
     ) -> Result<Value> {
         Ok(json!({}))
     }
-    async fn preferences_get(&self, _: &ConnectionSettings) -> Result<Value> {
+    async fn preferences_get(
+        &self,
+        _: &ConnectionSettings,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
         Ok(json!({}))
     }
     async fn entity_followers(&self, _: &ConnectionSettings, _: &str, _: u64) -> Result<Value> {
@@ -170,7 +183,13 @@ impl ShotgridTransport for RecordingTransport {
     async fn hierarchy(&self, _: &ConnectionSettings, _: &Value) -> Result<Value> {
         Ok(json!({}))
     }
-    async fn schema_field_read(&self, _: &ConnectionSettings, _: &str, _: &str) -> Result<Value> {
+    async fn schema_field_read(
+        &self,
+        _: &ConnectionSettings,
+        _: &str,
+        _: &str,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
         Ok(json!({}))
     }
     async fn work_schedule_update(&self, _: &ConnectionSettings, _: &Value) -> Result<Value> {
@@ -203,7 +222,12 @@ impl ShotgridTransport for RecordingTransport {
     async fn project_update_last_accessed(&self, _: &ConnectionSettings, _: u64) -> Result<Value> {
         Ok(json!({}))
     }
-    async fn schema_entity_read(&self, _: &ConnectionSettings, _: &str) -> Result<Value> {
+    async fn schema_entity_read(
+        &self,
+        _: &ConnectionSettings,
+        _: &str,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
         Ok(json!({}))
     }
     async fn schema_entity_update(
@@ -487,6 +511,17 @@ impl ShotgridTransport for RecordingTransport {
         Err(fpt_core::AppError::unsupported(
             "not implemented in test transport",
         ))
+    }
+    async fn entity_field_download(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _alt: &str,
+        _range: Option<&str>,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
     }
 
     async fn preferences_custom_entity_config_read(

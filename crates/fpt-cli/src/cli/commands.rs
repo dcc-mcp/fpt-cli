@@ -227,9 +227,20 @@ pub enum ServerCommands {
 
 #[derive(Debug, Subcommand)]
 pub enum SchemaCommands {
-    Entities,
+    Entities {
+        #[arg(
+            long,
+            help = "Optional query parameters as JSON (e.g. '{\"project_id\": 123}')"
+        )]
+        input: Option<String>,
+    },
     Fields {
         entity: String,
+        #[arg(
+            long,
+            help = "Optional query parameters as JSON (e.g. '{\"project_id\": 123}')"
+        )]
+        input: Option<String>,
     },
     #[command(
         name = "field-create",
@@ -254,10 +265,7 @@ pub enum SchemaCommands {
         name = "field-delete",
         about = "Delete a custom field from an entity type"
     )]
-    FieldDelete {
-        entity: String,
-        field_name: String,
-    },
+    FieldDelete { entity: String, field_name: String },
     #[command(
         name = "field-read",
         about = "Read the schema definition of a single field"
@@ -265,6 +273,11 @@ pub enum SchemaCommands {
     FieldRead {
         entity: String,
         field_name: String,
+        #[arg(
+            long,
+            help = "Optional query parameters as JSON (e.g. '{\"project_id\": 123}')"
+        )]
+        input: Option<String>,
     },
     #[command(
         name = "entity-read",
@@ -272,15 +285,17 @@ pub enum SchemaCommands {
     )]
     EntityRead {
         entity: String,
+        #[arg(
+            long,
+            help = "Optional query parameters as JSON (e.g. '{\"project_id\": 123}')"
+        )]
+        input: Option<String>,
     },
     #[command(
         name = "field-revive",
         about = "Revive a previously deleted custom field"
     )]
-    FieldRevive {
-        entity: String,
-        field_name: String,
-    },
+    FieldRevive { entity: String, field_name: String },
     #[command(name = "entity-update", about = "Update properties of an entity type")]
     EntityUpdate {
         entity: String,
@@ -288,9 +303,7 @@ pub enum SchemaCommands {
         input: String,
     },
     #[command(name = "entity-delete", about = "Delete (retire) an entity type")]
-    EntityDelete {
-        entity: String,
-    },
+    EntityDelete { entity: String },
     #[command(name = "entity-create", about = "Create a new custom entity type")]
     EntityCreate {
         #[arg(long)]
@@ -300,9 +313,7 @@ pub enum SchemaCommands {
         name = "entity-revive",
         about = "Revive a previously retired entity type"
     )]
-    EntityRevive {
-        entity: String,
-    },
+    EntityRevive { entity: String },
     #[command(name = "permission-groups", about = "List permission groups")]
     PermissionGroups {
         #[arg(
@@ -356,6 +367,23 @@ pub enum EntityCommands {
         entity: String,
         id: u64,
         field_name: String,
+    },
+    #[command(
+        name = "field-download",
+        about = "Download the file of an attachment or image field (base64 JSON envelope)"
+    )]
+    FieldDownload {
+        entity: String,
+        id: u64,
+        field_name: String,
+        #[arg(
+            long,
+            default_value = "original",
+            help = "Download variant: original or thumbnail"
+        )]
+        alt: String,
+        #[arg(long, help = "Optional HTTP byte range header (e.g. 'bytes=0-100')")]
+        range: Option<String>,
     },
     #[command(name = "find-one")]
     FindOne {
@@ -801,7 +829,13 @@ pub enum EventLogCommands {
 #[derive(Debug, Subcommand)]
 pub enum PreferencesCommands {
     #[command(name = "get", about = "Read site-level ShotGrid preferences")]
-    Get,
+    Get {
+        #[arg(
+            long,
+            help = "Optional query parameters as JSON (e.g. '{\"prefs\": \"project_name,*\"}')"
+        )]
+        input: Option<String>,
+    },
     #[command(name = "update", about = "Update site-level ShotGrid preferences")]
     Update {
         #[arg(long)]

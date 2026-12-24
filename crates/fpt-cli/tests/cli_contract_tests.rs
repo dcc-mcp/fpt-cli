@@ -864,3 +864,134 @@ fn schedule_work_day_rules_set_rejects_missing_input() {
         .failure()
         .stderr(predicate::str::contains("required"));
 }
+
+#[test]
+fn capabilities_lists_entity_field_download() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["capabilities", "--output", "json"]);
+
+    command
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("\"entity.field-download\""));
+}
+
+#[test]
+fn entity_help_lists_field_download_subcommand() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["entity", "--help"]);
+
+    command
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("field-download"));
+}
+
+#[test]
+fn inspect_entity_field_download_exposes_alt_contract() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args([
+        "inspect",
+        "command",
+        "entity.field-download",
+        "--output",
+        "json",
+    ]);
+
+    command
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("?alt={original|thumbnail}"));
+}
+
+#[test]
+fn entity_field_download_rejects_invalid_alt() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.env("FPT_SITE", "https://example.shotgrid.autodesk.com");
+    command.env("FPT_AUTH_MODE", "script");
+    command.env("FPT_SCRIPT_NAME", "openclaw");
+    command.env("FPT_SCRIPT_KEY", "secret-key");
+    command.args([
+        "entity",
+        "field-download",
+        "Asset",
+        "7",
+        "sg_uploaded_movie",
+        "--alt",
+        "full",
+    ]);
+
+    command.assert().failure().stderr(predicate::str::contains(
+        "`alt` must be either `original` or `thumbnail`",
+    ));
+}
+
+#[test]
+fn schema_entities_help_lists_input_option() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["schema", "entities", "--help"]);
+
+    command
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("--input").and(predicate::str::contains("project_id")));
+}
+
+#[test]
+fn schema_fields_help_lists_input_option() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["schema", "fields", "--help"]);
+
+    command
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("--input"));
+}
+
+#[test]
+fn schema_entity_read_help_lists_input_option() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["schema", "entity-read", "--help"]);
+
+    command
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("--input"));
+}
+
+#[test]
+fn schema_field_read_help_lists_input_option() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["schema", "field-read", "--help"]);
+
+    command
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("--input"));
+}
+
+#[test]
+fn preferences_get_help_lists_input_option() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.args(["preferences", "get", "--help"]);
+
+    command
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("--input").and(predicate::str::contains("prefs")));
+}
+
+#[test]
+fn schema_entities_rejects_invalid_input_json() {
+    let mut command = Command::cargo_bin("fpt").expect("binary exists");
+    command.env("FPT_SITE", "https://example.shotgrid.autodesk.com");
+    command.env("FPT_AUTH_MODE", "script");
+    command.env("FPT_SCRIPT_NAME", "openclaw");
+    command.env("FPT_SCRIPT_KEY", "secret-key");
+    command.args(["schema", "entities", "--input", "{not-json"]);
+
+    command
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("JSON"));
+}
