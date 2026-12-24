@@ -3,13 +3,17 @@ use fpt_core::{CommandSpec, RiskLevel};
 const SCHEMA_ENTITIES_EXAMPLES: &[&str] = &[
     "fpt schema entities --site ... --auth-mode script --script-name ... --script-key ...",
     "fpt schema entities --site ... --auth-mode user-password --username ... --password ...",
+    "fpt schema entities --input '{\"project_id\": 123}' --site ...",
 ];
-const SCHEMA_FIELDS_EXAMPLES: &[&str] =
-    &["fpt schema fields Shot --site ... --auth-mode script --script-name ... --script-key ..."];
+const SCHEMA_FIELDS_EXAMPLES: &[&str] = &[
+    "fpt schema fields Shot --site ... --auth-mode script --script-name ... --script-key ...",
+    "fpt schema fields Shot --input '{\"project_id\": 123}' --site ...",
+];
 
 const SCHEMA_NOTES: &[&str] = &[
     "Schema endpoints currently return raw ShotGrid REST JSON",
     "Auth configuration supports script, user-password, and session-token",
+    "Optional --input accepts query parameters such as project_id for project-scoped schema reads",
 ];
 
 pub const SCHEMA_ENTITIES_SPEC: CommandSpec = CommandSpec {
@@ -20,7 +24,7 @@ pub const SCHEMA_ENTITIES_SPEC: CommandSpec = CommandSpec {
     supports_dry_run: false,
     preferred_transport: "rest",
     fallback_transport: Some("rpc"),
-    input: "authenticated profile",
+    input: "optional query parameters JSON",
     output: "json",
     examples: SCHEMA_ENTITIES_EXAMPLES,
     notes: SCHEMA_NOTES,
@@ -34,7 +38,7 @@ pub const SCHEMA_FIELDS_SPEC: CommandSpec = CommandSpec {
     supports_dry_run: false,
     preferred_transport: "rest",
     fallback_transport: Some("rpc"),
-    input: "entity name",
+    input: "entity name + optional query parameters JSON",
     output: "json",
     examples: SCHEMA_FIELDS_EXAMPLES,
     notes: SCHEMA_NOTES,
@@ -97,7 +101,10 @@ pub const SCHEMA_FIELD_DELETE_SPEC: CommandSpec = CommandSpec {
     notes: SCHEMA_FIELD_NOTES,
 };
 
-const SCHEMA_FIELD_READ_EXAMPLES: &[&str] = &["fpt schema field-read Shot code --site ..."];
+const SCHEMA_FIELD_READ_EXAMPLES: &[&str] = &[
+    "fpt schema field-read Shot code --site ...",
+    "fpt schema field-read Shot code --input '{\"project_id\": 123}' --site ...",
+];
 
 pub const SCHEMA_FIELD_READ_SPEC: CommandSpec = CommandSpec {
     name: "schema.field-read",
@@ -107,7 +114,7 @@ pub const SCHEMA_FIELD_READ_SPEC: CommandSpec = CommandSpec {
     supports_dry_run: false,
     preferred_transport: "rest",
     fallback_transport: None,
-    input: "entity + field_name",
+    input: "entity + field_name + optional query parameters JSON",
     output: "json",
     examples: SCHEMA_FIELD_READ_EXAMPLES,
     notes: SCHEMA_NOTES,
@@ -115,6 +122,7 @@ pub const SCHEMA_FIELD_READ_SPEC: CommandSpec = CommandSpec {
 
 const SCHEMA_ENTITY_READ_EXAMPLES: &[&str] = &[
     "fpt schema entity-read Shot --site ... --auth-mode script --script-name ... --script-key ...",
+    "fpt schema entity-read Shot --input '{\"project_id\": 123}' --site ...",
 ];
 
 pub const SCHEMA_ENTITY_READ_SPEC: CommandSpec = CommandSpec {
@@ -125,7 +133,7 @@ pub const SCHEMA_ENTITY_READ_SPEC: CommandSpec = CommandSpec {
     supports_dry_run: false,
     preferred_transport: "rest",
     fallback_transport: None,
-    input: "entity name",
+    input: "entity name + optional query parameters JSON",
     output: "json",
     examples: SCHEMA_ENTITY_READ_EXAMPLES,
     notes: SCHEMA_NOTES,

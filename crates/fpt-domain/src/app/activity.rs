@@ -35,9 +35,14 @@ where
         self.transport.event_log_entries(&config, &params).await
     }
 
-    pub async fn preferences_get(&self, overrides: ConnectionOverrides) -> Result<Value> {
+    pub async fn preferences_get(
+        &self,
+        overrides: ConnectionOverrides,
+        input: Option<Value>,
+    ) -> Result<Value> {
         let config = ConnectionSettings::resolve(overrides)?;
-        self.transport.preferences_get(&config).await
+        let params = build_query_params(input)?;
+        self.transport.preferences_get(&config, &params).await
     }
 
     pub async fn preferences_update(

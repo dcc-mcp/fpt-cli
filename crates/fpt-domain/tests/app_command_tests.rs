@@ -50,7 +50,12 @@ struct RecordedState {
     auth_calls: usize,
     server_info_sites: Vec<String>,
     schema_entities_calls: usize,
+    schema_entities_params: Vec<QueryParams>,
     schema_fields_entities: Vec<String>,
+    schema_fields_params: Vec<(String, QueryParams)>,
+    preferences_get_params: Vec<QueryParams>,
+    schema_field_read_params: Vec<(String, String, QueryParams)>,
+    schema_entity_read_params: Vec<(String, QueryParams)>,
     entity_get_calls: Vec<EntityGetCall>,
     entity_find_calls: Vec<FindParams>,
     entity_summarize_calls: Vec<(String, Value)>,
@@ -78,6 +83,7 @@ struct RecordedState {
 
     identity_scopes_calls: usize,
     entity_field_read_calls: Vec<(String, u64, String)>,
+    entity_field_download_calls: Vec<(String, u64, String, String, Option<String>)>,
     custom_entity_config_reads: Vec<String>,
     custom_entity_configures: Vec<(String, Value)>,
     custom_entity_activations: Vec<(String, Value)>,
@@ -124,17 +130,28 @@ impl ShotgridTransport for RecordingTransport {
         Ok(json!({"site": site, "full_version": [8, 40, 0, 0]}))
     }
 
-    async fn schema_entities(&self, _config: &ConnectionSettings) -> Result<Value> {
-        self.state.lock().expect("state lock").schema_entities_calls += 1;
+    async fn schema_entities(
+        &self,
+        _config: &ConnectionSettings,
+        params: &[(String, String)],
+    ) -> Result<Value> {
+        let mut state = self.state.lock().expect("state lock");
+        state.schema_entities_calls += 1;
+        state.schema_entities_params.push(params.to_vec());
         Ok(json!({"data": ["Asset", "Shot"]}))
     }
 
-    async fn schema_fields(&self, _config: &ConnectionSettings, entity: &str) -> Result<Value> {
-        self.state
-            .lock()
-            .expect("state lock")
-            .schema_fields_entities
-            .push(entity.to_string());
+    async fn schema_fields(
+        &self,
+        _config: &ConnectionSettings,
+        entity: &str,
+        params: &[(String, String)],
+    ) -> Result<Value> {
+        let mut state = self.state.lock().expect("state lock");
+        state.schema_fields_entities.push(entity.to_string());
+        state
+            .schema_fields_params
+            .push((entity.to_string(), params.to_vec()));
         Ok(json!({"entity": entity, "fields": ["code", "sg_status_list"]}))
     }
 
@@ -332,7 +349,16 @@ impl ShotgridTransport for RecordingTransport {
         Ok(json!({"data": []}))
     }
 
-    async fn preferences_get(&self, _config: &ConnectionSettings) -> Result<Value> {
+    async fn preferences_get(
+        &self,
+        _config: &ConnectionSettings,
+        params: &[(String, String)],
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .preferences_get_params
+            .push(params.to_vec());
         Ok(json!({"preferences": {}}))
     }
 
@@ -411,7 +437,13 @@ impl ShotgridTransport for RecordingTransport {
         _config: &ConnectionSettings,
         entity: &str,
         field_name: &str,
+        params: &[(String, String)],
     ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .schema_field_read_params
+            .push((entity.to_string(), field_name.to_string(), params.to_vec()));
         Ok(json!({"entity": entity, "field_name": field_name, "data_type": "text"}))
     }
 
@@ -468,7 +500,13 @@ impl ShotgridTransport for RecordingTransport {
         &self,
         _config: &ConnectionSettings,
         entity: &str,
+        params: &[(String, String)],
     ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .schema_entity_read_params
+            .push((entity.to_string(), params.to_vec()));
         Ok(json!({"entity": entity, "data": {}}))
     }
 
@@ -888,6 +926,32 @@ impl ShotgridTransport for RecordingTransport {
             .push((entity.to_string(), id, field_name.to_string()));
         Ok(json!({"data": {"url": "https://example.test/file"}}))
     }
+    async fn entity_field_download(
+        &self,
+        _config: &ConnectionSettings,
+        entity: &str,
+        id: u64,
+        field_name: &str,
+        alt: &str,
+        range: Option<&str>,
+    ) -> Result<Value> {
+        self.state
+            .lock()
+            .expect("state lock")
+            .entity_field_download_calls
+            .push((
+                entity.to_string(),
+                id,
+                field_name.to_string(),
+                alt.to_string(),
+                range.map(ToString::to_string),
+            ));
+        Ok(json!({
+            "content_type": "image/png",
+            "size": 3,
+            "data_base64": "YWJj"
+        }))
+    }
 
     async fn preferences_custom_entity_config_read(
         &self,
@@ -1295,11 +1359,20 @@ impl ShotgridTransport for FindOneTransport {
         Err(AppError::not_implemented("unused"))
     }
 
-    async fn schema_entities(&self, _config: &ConnectionSettings) -> Result<Value> {
+    async fn schema_entities(
+        &self,
+        _config: &ConnectionSettings,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
 
-    async fn schema_fields(&self, _config: &ConnectionSettings, _entity: &str) -> Result<Value> {
+    async fn schema_fields(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
 
@@ -1422,7 +1495,11 @@ impl ShotgridTransport for FindOneTransport {
         Err(AppError::not_implemented("unused"))
     }
 
-    async fn preferences_get(&self, _config: &ConnectionSettings) -> Result<Value> {
+    async fn preferences_get(
+        &self,
+        _config: &ConnectionSettings,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
 
@@ -1501,6 +1578,7 @@ impl ShotgridTransport for FindOneTransport {
         _config: &ConnectionSettings,
         _entity: &str,
         _field_name: &str,
+        _params: &[(String, String)],
     ) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
@@ -1558,6 +1636,7 @@ impl ShotgridTransport for FindOneTransport {
         &self,
         _config: &ConnectionSettings,
         _entity: &str,
+        _params: &[(String, String)],
     ) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
@@ -1902,6 +1981,17 @@ impl ShotgridTransport for FindOneTransport {
         Err(fpt_core::AppError::unsupported(
             "not implemented in test transport",
         ))
+    }
+    async fn entity_field_download(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _alt: &str,
+        _range: Option<&str>,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
     }
 
     async fn preferences_custom_entity_config_read(
@@ -2152,11 +2242,20 @@ impl ShotgridTransport for NoteThreadsNotFoundTransport {
         Ok(json!({}))
     }
 
-    async fn schema_entities(&self, _config: &ConnectionSettings) -> Result<Value> {
+    async fn schema_entities(
+        &self,
+        _config: &ConnectionSettings,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
         Ok(json!({}))
     }
 
-    async fn schema_fields(&self, _config: &ConnectionSettings, _entity: &str) -> Result<Value> {
+    async fn schema_fields(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
         Ok(json!({}))
     }
 
@@ -2278,7 +2377,11 @@ impl ShotgridTransport for NoteThreadsNotFoundTransport {
         Ok(json!({}))
     }
 
-    async fn preferences_get(&self, _config: &ConnectionSettings) -> Result<Value> {
+    async fn preferences_get(
+        &self,
+        _config: &ConnectionSettings,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
         Ok(json!({}))
     }
 
@@ -2366,6 +2469,7 @@ impl ShotgridTransport for NoteThreadsNotFoundTransport {
         _config: &ConnectionSettings,
         _entity: &str,
         _field_name: &str,
+        _params: &[(String, String)],
     ) -> Result<Value> {
         Ok(json!({}))
     }
@@ -2423,6 +2527,7 @@ impl ShotgridTransport for NoteThreadsNotFoundTransport {
         &self,
         _config: &ConnectionSettings,
         _entity: &str,
+        _params: &[(String, String)],
     ) -> Result<Value> {
         Ok(json!({}))
     }
@@ -2767,6 +2872,17 @@ impl ShotgridTransport for NoteThreadsNotFoundTransport {
         Err(fpt_core::AppError::unsupported(
             "not implemented in test transport",
         ))
+    }
+    async fn entity_field_download(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _alt: &str,
+        _range: Option<&str>,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
     }
 
     async fn preferences_custom_entity_config_read(
@@ -3026,11 +3142,20 @@ impl ShotgridTransport for SlowGetTransport {
         Err(AppError::not_implemented("unused"))
     }
 
-    async fn schema_entities(&self, _config: &ConnectionSettings) -> Result<Value> {
+    async fn schema_entities(
+        &self,
+        _config: &ConnectionSettings,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
 
-    async fn schema_fields(&self, _config: &ConnectionSettings, _entity: &str) -> Result<Value> {
+    async fn schema_fields(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
 
@@ -3164,7 +3289,11 @@ impl ShotgridTransport for SlowGetTransport {
         Err(AppError::not_implemented("unused"))
     }
 
-    async fn preferences_get(&self, _config: &ConnectionSettings) -> Result<Value> {
+    async fn preferences_get(
+        &self,
+        _config: &ConnectionSettings,
+        _params: &[(String, String)],
+    ) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
 
@@ -3243,6 +3372,7 @@ impl ShotgridTransport for SlowGetTransport {
         _config: &ConnectionSettings,
         _entity: &str,
         _field_name: &str,
+        _params: &[(String, String)],
     ) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
@@ -3300,6 +3430,7 @@ impl ShotgridTransport for SlowGetTransport {
         &self,
         _config: &ConnectionSettings,
         _entity: &str,
+        _params: &[(String, String)],
     ) -> Result<Value> {
         Err(AppError::not_implemented("unused"))
     }
@@ -3644,6 +3775,17 @@ impl ShotgridTransport for SlowGetTransport {
         Err(fpt_core::AppError::unsupported(
             "not implemented in test transport",
         ))
+    }
+    async fn entity_field_download(
+        &self,
+        _config: &ConnectionSettings,
+        _entity: &str,
+        _id: u64,
+        _field_name: &str,
+        _alt: &str,
+        _range: Option<&str>,
+    ) -> Result<Value> {
+        Err(AppError::not_implemented("unused"))
     }
 
     async fn preferences_custom_entity_config_read(
@@ -3917,11 +4059,11 @@ async fn auth_schema_and_entity_read_commands_delegate_to_transport() {
         .await
         .expect("server info succeeds");
     let schema_entities = app
-        .schema_entities(overrides())
+        .schema_entities(overrides(), None)
         .await
         .expect("schema entities succeeds");
     let schema_fields = app
-        .schema_fields(overrides(), "Shot")
+        .schema_fields(overrides(), "Shot", None)
         .await
         .expect("schema fields succeeds");
     let entity_get = app
@@ -4485,7 +4627,7 @@ async fn event_log_entries_delegates_to_transport() {
 async fn preferences_get_delegates_to_transport() {
     let app = App::new(RecordingTransport::default());
     let result = app
-        .preferences_get(overrides())
+        .preferences_get(overrides(), None)
         .await
         .expect("preferences get succeeds");
     assert!(result["preferences"].is_object());
@@ -4820,7 +4962,7 @@ fn connection_settings_summary_contains_expected_fields() {
 async fn schema_field_read_delegates_to_transport() {
     let app = App::new(RecordingTransport::default());
     let result = app
-        .schema_field_read(overrides(), "Shot", "code")
+        .schema_field_read(overrides(), "Shot", "code", None)
         .await
         .expect("schema field read succeeds");
     assert_eq!(result["entity"], "Shot");
@@ -5090,7 +5232,7 @@ async fn project_update_last_accessed_delegates_to_transport() {
 async fn schema_entity_read_delegates_to_transport() {
     let app = App::new(RecordingTransport::default());
     let result = app
-        .schema_entity_read(overrides(), "Shot")
+        .schema_entity_read(overrides(), "Shot", None)
         .await
         .expect("schema entity read succeeds");
     assert_eq!(result["entity"], "Shot");
@@ -6930,4 +7072,163 @@ async fn field_upload_url_delegates_to_transport() {
             true,
         )]
     );
+}
+
+#[tokio::test]
+async fn schema_reads_forward_project_id_query_params() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+    let input = Some(json!({"project_id": 123}));
+
+    app.schema_entities(overrides(), input.clone())
+        .await
+        .expect("schema entities succeeds");
+    app.schema_fields(overrides(), "Shot", input.clone())
+        .await
+        .expect("schema fields succeeds");
+    app.schema_entity_read(overrides(), "Shot", input.clone())
+        .await
+        .expect("schema entity read succeeds");
+    app.schema_field_read(overrides(), "Shot", "code", input)
+        .await
+        .expect("schema field read succeeds");
+
+    let state = transport.snapshot();
+    let expected = vec![("project_id".to_string(), "123".to_string())];
+    assert_eq!(state.schema_entities_params, vec![expected.clone()]);
+    assert_eq!(
+        state.schema_fields_params,
+        vec![("Shot".to_string(), expected.clone())]
+    );
+    assert_eq!(
+        state.schema_entity_read_params,
+        vec![("Shot".to_string(), expected.clone())]
+    );
+    assert_eq!(
+        state.schema_field_read_params,
+        vec![("Shot".to_string(), "code".to_string(), expected)]
+    );
+}
+
+#[tokio::test]
+async fn schema_reads_reject_non_object_query_input() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+
+    let error = app
+        .schema_entities(overrides(), Some(json!([123])))
+        .await
+        .expect_err("array query input is rejected");
+    assert!(
+        error
+            .to_string()
+            .contains("query input must be a JSON object")
+    );
+    assert!(transport.snapshot().schema_entities_params.is_empty());
+}
+
+#[tokio::test]
+async fn preferences_get_forwards_prefs_query_param() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+
+    let response = app
+        .preferences_get(overrides(), Some(json!({"prefs": "project_name,*"})))
+        .await
+        .expect("preferences get succeeds");
+    assert!(response["preferences"].is_object());
+    assert_eq!(
+        transport.snapshot().preferences_get_params,
+        vec![vec![("prefs".to_string(), "project_name,*".to_string())]]
+    );
+}
+
+#[tokio::test]
+async fn preferences_get_without_input_sends_no_query_params() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+
+    app.preferences_get(overrides(), None)
+        .await
+        .expect("preferences get succeeds");
+    assert!(transport.snapshot().preferences_get_params[0].is_empty());
+}
+
+#[tokio::test]
+async fn entity_field_download_delegates_to_transport() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+
+    let response = app
+        .entity_field_download(
+            overrides(),
+            "Asset",
+            7,
+            "sg_uploaded_movie",
+            "thumbnail",
+            Some("bytes=0-100"),
+        )
+        .await
+        .expect("field download succeeds");
+    assert_eq!(response["data_base64"], "YWJj");
+    assert_eq!(
+        transport.snapshot().entity_field_download_calls,
+        vec![(
+            "Asset".to_string(),
+            7,
+            "sg_uploaded_movie".to_string(),
+            "thumbnail".to_string(),
+            Some("bytes=0-100".to_string()),
+        )]
+    );
+}
+
+#[tokio::test]
+async fn entity_field_download_rejects_invalid_alt() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+
+    let error = app
+        .entity_field_download(overrides(), "Asset", 7, "sg_uploaded_movie", "full", None)
+        .await
+        .expect_err("invalid alt is rejected");
+    assert!(
+        error
+            .to_string()
+            .contains("`alt` must be either `original` or `thumbnail`")
+    );
+    assert!(transport.snapshot().entity_field_download_calls.is_empty());
+}
+
+#[tokio::test]
+async fn entity_field_download_rejects_invalid_range() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+
+    let error = app
+        .entity_field_download(
+            overrides(),
+            "Asset",
+            7,
+            "sg_uploaded_movie",
+            "original",
+            Some("items=0-10"),
+        )
+        .await
+        .expect_err("invalid range is rejected");
+    assert!(error.to_string().contains("byte range header"));
+    assert!(transport.snapshot().entity_field_download_calls.is_empty());
+}
+
+#[tokio::test]
+async fn entity_field_download_rejects_empty_field_name() {
+    let transport = RecordingTransport::default();
+    let app = App::new(transport.clone());
+
+    let error = app
+        .entity_field_download(overrides(), "Asset", 7, "  ", "original", None)
+        .await
+        .expect_err("empty field name is rejected");
+    assert!(error.to_string().contains("field_name must not be empty"));
+    assert!(transport.snapshot().entity_field_download_calls.is_empty());
 }

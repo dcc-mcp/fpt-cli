@@ -34,8 +34,14 @@ pub async fn run(cli: Cli) -> Result<Value> {
             ServerCommands::OpenapiSpec { format } => app.openapi_spec(connection, &format).await,
         },
         Commands::Schema(command) => match command {
-            SchemaCommands::Entities => app.schema_entities(connection).await,
-            SchemaCommands::Fields { entity } => app.schema_fields(connection, &entity).await,
+            SchemaCommands::Entities { input } => {
+                app.schema_entities(connection, read_json_input(input.as_deref())?)
+                    .await
+            }
+            SchemaCommands::Fields { entity, input } => {
+                app.schema_fields(connection, &entity, read_json_input(input.as_deref())?)
+                    .await
+            }
             SchemaCommands::FieldCreate { entity, input } => {
                 let body = required_json_input(input)?;
                 app.schema_field_create(connection, &entity, body).await
@@ -53,12 +59,22 @@ pub async fn run(cli: Cli) -> Result<Value> {
                 app.schema_field_delete(connection, &entity, &field_name)
                     .await
             }
-            SchemaCommands::FieldRead { entity, field_name } => {
-                app.schema_field_read(connection, &entity, &field_name)
-                    .await
+            SchemaCommands::FieldRead {
+                entity,
+                field_name,
+                input,
+            } => {
+                app.schema_field_read(
+                    connection,
+                    &entity,
+                    &field_name,
+                    read_json_input(input.as_deref())?,
+                )
+                .await
             }
-            SchemaCommands::EntityRead { entity } => {
-                app.schema_entity_read(connection, &entity).await
+            SchemaCommands::EntityRead { entity, input } => {
+                app.schema_entity_read(connection, &entity, read_json_input(input.as_deref())?)
+                    .await
             }
             SchemaCommands::FieldRevive { entity, field_name } => {
                 app.schema_field_revive(connection, &entity, &field_name)
@@ -121,6 +137,23 @@ pub async fn run(cli: Cli) -> Result<Value> {
             } => {
                 app.entity_field_read(connection, &entity, id, &field_name)
                     .await
+            }
+            EntityCommands::FieldDownload {
+                entity,
+                id,
+                field_name,
+                alt,
+                range,
+            } => {
+                app.entity_field_download(
+                    connection,
+                    &entity,
+                    id,
+                    &field_name,
+                    &alt,
+                    range.as_deref(),
+                )
+                .await
             }
             EntityCommands::Find {
                 entity,
@@ -479,7 +512,10 @@ pub async fn run(cli: Cli) -> Result<Value> {
             }
         },
         Commands::Preferences(command) => match command {
-            PreferencesCommands::Get => app.preferences_get(connection).await,
+            PreferencesCommands::Get { input } => {
+                app.preferences_get(connection, read_json_input(input.as_deref())?)
+                    .await
+            }
             PreferencesCommands::Update { input } => {
                 let body = required_json_input(input)?;
                 app.preferences_update(connection, body).await

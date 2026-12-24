@@ -54,6 +54,7 @@ static COMMANDS: &[CommandSpec] = &[
     // Entity — single operations
     entity::ENTITY_GET_SPEC,
     entity::ENTITY_FIELD_READ_SPEC,
+    entity::ENTITY_FIELD_DOWNLOAD_SPEC,
     entity::ENTITY_FIND_SPEC,
     entity::ENTITY_FIND_ONE_SPEC,
     entity::ENTITY_SUMMARIZE_SPEC,

@@ -5,23 +5,31 @@ use crate::config::{ConnectionOverrides, ConnectionSettings};
 use crate::transport::ShotgridTransport;
 
 use super::App;
+use super::query_helpers::build_query_params;
 
 impl<T> App<T>
 where
     T: ShotgridTransport,
 {
-    pub async fn schema_entities(&self, overrides: ConnectionOverrides) -> Result<Value> {
+    pub async fn schema_entities(
+        &self,
+        overrides: ConnectionOverrides,
+        input: Option<Value>,
+    ) -> Result<Value> {
         let config = ConnectionSettings::resolve(overrides)?;
-        self.transport.schema_entities(&config).await
+        let params = build_query_params(input)?;
+        self.transport.schema_entities(&config, &params).await
     }
 
     pub async fn schema_fields(
         &self,
         overrides: ConnectionOverrides,
         entity: &str,
+        input: Option<Value>,
     ) -> Result<Value> {
         let config = ConnectionSettings::resolve(overrides)?;
-        self.transport.schema_fields(&config, entity).await
+        let params = build_query_params(input)?;
+        self.transport.schema_fields(&config, entity, &params).await
     }
 
     pub async fn schema_field_create(
@@ -66,10 +74,12 @@ where
         overrides: ConnectionOverrides,
         entity: &str,
         field_name: &str,
+        input: Option<Value>,
     ) -> Result<Value> {
         let config = ConnectionSettings::resolve(overrides)?;
+        let params = build_query_params(input)?;
         self.transport
-            .schema_field_read(&config, entity, field_name)
+            .schema_field_read(&config, entity, field_name, &params)
             .await
     }
 
@@ -77,9 +87,13 @@ where
         &self,
         overrides: ConnectionOverrides,
         entity: &str,
+        input: Option<Value>,
     ) -> Result<Value> {
         let config = ConnectionSettings::resolve(overrides)?;
-        self.transport.schema_entity_read(&config, entity).await
+        let params = build_query_params(input)?;
+        self.transport
+            .schema_entity_read(&config, entity, &params)
+            .await
     }
 
     pub async fn schema_entity_update(

@@ -75,11 +75,11 @@ async fn schema_commands_reuse_cached_token_and_hit_expected_paths() {
     let config = script_config(&server);
 
     transport
-        .schema_entities(&config)
+        .schema_entities(&config, &[])
         .await
         .expect("schema entities succeeds");
     transport
-        .schema_fields(&config, "Shot")
+        .schema_fields(&config, "Shot", &[])
         .await
         .expect("schema fields succeeds");
 
@@ -401,7 +401,7 @@ async fn token_refresh_is_attempted_when_access_token_expires() {
 
     // First call triggers credential auth, stores token with expires_in=1.
     let first_response = transport
-        .schema_entities(&config)
+        .schema_entities(&config, &[])
         .await
         .expect("first schema call succeeds");
     assert_eq!(first_response["data"][0], "Shot");
@@ -411,7 +411,7 @@ async fn token_refresh_is_attempted_when_access_token_expires() {
 
     // Second call: cached token expired → try refresh → get "token-refreshed".
     let second_response = transport
-        .schema_entities(&config)
+        .schema_entities(&config, &[])
         .await
         .expect("schema entities via refreshed token succeeds");
 
@@ -471,7 +471,7 @@ async fn token_refresh_falls_back_to_credential_auth_on_rejection() {
 
     // First call triggers credential auth.
     let _ = transport
-        .schema_entities(&config)
+        .schema_entities(&config, &[])
         .await
         .expect("first schema call succeeds");
 
@@ -480,7 +480,7 @@ async fn token_refresh_falls_back_to_credential_auth_on_rejection() {
 
     // Second call: refresh attempted → rejected → falls back to credential auth.
     let response = transport
-        .schema_entities(&config)
+        .schema_entities(&config, &[])
         .await
         .expect("schema entities via fallback credential auth succeeds");
 
@@ -987,7 +987,7 @@ async fn schema_field_read_uses_get_method() {
     let config = script_config(&server);
 
     let response = transport
-        .schema_field_read(&config, "Shot", "code")
+        .schema_field_read(&config, "Shot", "code", &[])
         .await
         .expect("schema field read succeeds");
 
@@ -1040,7 +1040,7 @@ async fn schema_entity_read_uses_expected_get_path() {
     let config = script_config(&server);
 
     let response = transport
-        .schema_entity_read(&config, "CustomEntity01")
+        .schema_entity_read(&config, "CustomEntity01", &[])
         .await
         .expect("schema entity read succeeds");
 
@@ -1286,7 +1286,7 @@ async fn preferences_get_uses_expected_get_path() {
     let config = script_config(&server);
 
     let response = transport
-        .preferences_get(&config)
+        .preferences_get(&config, &[])
         .await
         .expect("preferences get succeeds");
 

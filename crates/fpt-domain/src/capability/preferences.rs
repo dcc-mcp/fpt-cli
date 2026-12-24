@@ -1,12 +1,15 @@
 use fpt_core::{CommandSpec, RiskLevel};
 
-const PREFERENCES_GET_EXAMPLES: &[&str] =
-    &["fpt preferences get --site ... --auth-mode script --script-name ... --script-key ..."];
+const PREFERENCES_GET_EXAMPLES: &[&str] = &[
+    "fpt preferences get --site ... --auth-mode script --script-name ... --script-key ...",
+    "fpt preferences get --input '{\"prefs\":\"project_name,*\"}' --site ...",
+];
 
 const PREFERENCES_GET_NOTES: &[&str] = &[
     "Uses the REST endpoint GET /preferences",
     "Returns site-level ShotGrid preferences and configuration",
-    "Read-only; no input required beyond authentication",
+    "Read-only; optional --input accepts query parameters such as prefs",
+    "prefs is a comma-separated list of preference names; `*` returns all preferences",
 ];
 
 pub const PREFERENCES_GET_SPEC: CommandSpec = CommandSpec {
@@ -17,7 +20,7 @@ pub const PREFERENCES_GET_SPEC: CommandSpec = CommandSpec {
     supports_dry_run: false,
     preferred_transport: "rest",
     fallback_transport: None,
-    input: "none",
+    input: "optional query parameters JSON",
     output: "json preferences object",
     examples: PREFERENCES_GET_EXAMPLES,
     notes: PREFERENCES_GET_NOTES,
