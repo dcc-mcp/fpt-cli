@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.36](https://github.com/dcc-mcp/fpt-cli/compare/v0.2.35...v0.2.36) (2026-12-24)
+
+
+### Features
+
+* integrate presigned binary upload endpoints (#putRecordUpload, #putFieldUpload) ([#183](https://github.com/dcc-mcp/fpt-cli/issues/183)) ([71d08d5](https://github.com/dcc-mcp/fpt-cli/commit/71d08d562f3eb54b55434f34b0c85cd2f9b59496))
+* integrate remaining OpenAPI query parameters and file-field download ([#184](https://github.com/dcc-mcp/fpt-cli/issues/184)) ([34dcbdd](https://github.com/dcc-mcp/fpt-cli/commit/34dcbddeed746314c786752b210a2a10893cc729))
+* integrate spec PUT /schedule/work_day_rules endpoint ([#181](https://github.com/dcc-mcp/fpt-cli/issues/181)) ([0266bb9](https://github.com/dcc-mcp/fpt-cli/commit/0266bb9f8931c50a09c90ac544afa56f064bf2df))
+
 ## [0.2.35](https://github.com/dcc-mcp/fpt-cli/compare/v0.2.34...v0.2.35) (2026-12-20)
 
 
